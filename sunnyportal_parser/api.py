@@ -737,11 +737,10 @@ class SunnyPortalAPI:
                     self.logger.info("Successfully retrieved plant list from API after login.")
                     plants = []
                     for row in api_plants_data['aaData']:
-                        # Assuming 'Link' contains the plant ID in its href
+                        # Extract plant ID from 'PlantOid' key if present
+                        plant_id = row.get('PlantOid')
+                        # Extract plant name from 'Link' field's anchor text
                         plant_link_html = row.get('Link', '')
-                        plant_id_match = re.search(r'plant=([^&"\']+)', plant_link_html)
-                        plant_id = plant_id_match.group(1) if plant_id_match else None
-                        
                         name_match = re.search(r'<a[^>]*>([^<]+)</a>', plant_link_html)
                         name = name_match.group(1).strip() if name_match else plant_id
                         
@@ -755,7 +754,12 @@ class SunnyPortalAPI:
                                 'energy_total': row.get('YieldTotal', ''),
                                 'status': '', # Status is not directly available in this API response
                             })
-                    return plants
+                    if plants:
+                        return plants
+                    else:
+                        self.logger.warning("API returned aaData but no plants parsed. Falling back to HTML parsing.")
+                else:
+                    self.logger.warning("API response missing 'aaData' or empty. Falling back to HTML parsing.")
 
             # Fallback to fetching the Plants page and parsing HTML if API fails or not logged in
             plants_url = f"{self.base_url}/Plants"
