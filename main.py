@@ -4,12 +4,11 @@ import logging
 from datetime import datetime, timedelta
 import time
 import pandas as pd
+from http.cookiejar import Cookie
 
 from sunnyportal_parser import SunnyPortalAPI, SunnyPortalYearComparisonParser, SunnyPortalAnalysisToolParser
 from playwright.sync_api import sync_playwright
 import pathlib
-import json
-import time
 
 def get_plant_ids_from_plants_page():
     plant_ids = []
@@ -131,14 +130,14 @@ if __name__ == "__main__":
             OUTPUT_DIR = pathlib.Path(__file__).parent.resolve() / "exports"
             OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
-            # Get plant list from API
-            plant_list = api.get_plant_list_api()
+            # Get plant list using robust method with multiple fallbacks
+            plant_list = api.get_plant_list()
             if not plant_list:
-                print("Failed to retrieve plant list from API.")
+                print("Failed to retrieve plant list.")
                 exit(1)
 
-            # Extract the actual plant data list from the API response
-            plants_data = plant_list.get('aaData') or plant_list.get('data') or []
+            # plant_list is already the list of plant dictionaries
+            plants_data = plant_list
             print(f"Found {len(plants_data)} plants from API")
 
             # Iterate all plants and export data

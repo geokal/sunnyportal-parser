@@ -18,7 +18,7 @@ class SunnyPortalAPI:
         self.password = password
         self.session = requests.Session()
         self.session.headers.update({
-            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36'
+            'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.6 Safari/605.1.15'
         })
         self.base_url = "https://www.sunnyportal.com"
         self.auth_url = "https://login.sma.energy"
@@ -38,20 +38,14 @@ class SunnyPortalAPI:
     def get_plant_list_api(self):
         """Fetch plant list JSON from the official API endpoint."""
         try:
-            # First request to /Plants to establish session and cookies
-            plants_page_url = f"{self.base_url}/Plants"
-            plants_page_resp = self.session.get(plants_page_url)
-            if plants_page_resp.status_code != 200:
-                self.logger.error(f"Failed to load Plants page: {plants_page_resp.status_code}")
-                return None
-
             # Extract all relevant cookies from session cookies
+            # The session should already be authenticated from interactive_login
             cookies_dict = {}
             for cookie in self.session.cookies:
                 cookies_dict[cookie.name] = cookie.value
 
             if ".SunnyPortalFormsLogin" not in cookies_dict:
-                self.logger.error("Required cookie '.SunnyPortalFormsLogin' not found in session.")
+                self.logger.error("Required cookie '.SunnyPortalFormsLogin' not found in session. Session might be invalid.")
                 return None
 
             base_url = "https://www.sunnyportal.com/Plants/GetPlantList"
@@ -171,15 +165,20 @@ class SunnyPortalAPI:
                 cookies = json.load(f)
             self.session.cookies.clear()
             for c in cookies:
+                # Special handling for .SunnyPortalFormsLogin cookie to ensure proper domain
+                domain = c.get('domain', '')
+                if c.get('name') == '.SunnyPortalFormsLogin' and not domain.startswith('.'):
+                    domain = '.' + domain
+                
                 cookie = Cookie(
                     version=0,
                     name=c.get('name', ''),
                     value=c.get('value', ''),
                     port=None,
                     port_specified=False,
-                    domain=c.get('domain', ''),
+                    domain=domain,
                     domain_specified=True,
-                    domain_initial_dot=c.get('domain', '').startswith('.'),
+                    domain_initial_dot=domain.startswith('.'),
                     path=c.get('path', '/'),
                     path_specified=True,
                     secure=c.get('secure', False),
@@ -215,7 +214,17 @@ class SunnyPortalAPI:
     # ------------------------------
     # Interactive login via Playwright
     # ------------------------------
-    def interactive_login(self, cookies_path="cookies.json", headless=False, timeout_seconds=300) -> bool:
+    def interactive_login(self, cookies_path="cookies.json", headless=False, timeout_seconds=600) -> bool:
+        """Interactive login with extended timeout to ensure user has enough time to complete authentication.
+        
+        Args:
+            cookies_path: Path to save cookies after successful login
+            headless: Whether to run browser in headless mode
+            timeout_seconds: Maximum time to wait for login (increased from 300 to 600 seconds)
+            
+        Returns:
+            bool: True if login was successful, False otherwise
+        """
         try:
             try:
                 from playwright.sync_api import sync_playwright
@@ -249,51 +258,89 @@ class SunnyPortalAPI:
                             additional_accept.click()
                             self.logger.info("Accepted additional consent popup")
                             page.wait_for_timeout(2000)
-                        # Accept cookie banner if present
-                        try:
-                            cookie_accept = page.query_selector('button#onetrust-accept-btn-handler')
-                            if cookie_accept:
-                                cookie_accept.click()
-                                self.logger.info("Accepted cookie banner")
-                                page.wait_for_timeout(2000)
-                        except Exception:
-                            pass
                 except Exception:
-                    # Consent popup not present, continue
+                    pass
+
+                # Accept cookie banner if present
+                try:
+                    cookie_accept = page.query_selector('button#onetrust-accept-btn-handler, button#accept-recommended-btn-handler, button[title="Accept all cookies"]')
+                    if cookie_accept:
+                        cookie_accept.click()
+                        self.logger.info("Accepted cookie banner")
+                        page.wait_for_timeout(2000)
+                except Exception:
+                    pass
+
+                # Handle additional consent banners
+                try:
+                    cookie_banner = page.query_selector('div#cookie-banner, div.cookie-consent')
+                    if cookie_banner:
+                        accept_btn = cookie_banner.query_selector('button.accept, button#accept')
+                        if accept_btn:
+                            accept_btn.click()
+                            self.logger.info("Accepted additional cookie banner")
+                            page.wait_for_timeout(2000)
+                except Exception:
                     pass
 
                 end_time = time.time() + timeout_seconds
                 logged_in = False
                 last_url = None
                 # Wait loop: allow user to finish Keycloak, then wait until back on sunnyportal
-                while time.time() < end_time:
+                while time.time() < end_time and not logged_in:
                     try:
                         page.wait_for_load_state('networkidle', timeout=3000)
-                    except Exception:
+                        self.logger.debug("Page load state: networkidle")
+                    except Exception as e:
+                        self.logger.debug(f"Waiting for networkidle: {str(e)}")
                         pass
+                    
                     current_url = page.url
                     if current_url != last_url:
                         last_url = current_url
-                        self.logger.info(f"Browser at: {current_url}")
-                    if self.base_url in current_url and ("/Plants" in current_url or "/Templates/" in current_url):
-                        # Heuristic: if login widget is absent, we are logged in
-                        try:
-                            has_login_widget = page.locator('#ctl00_ContentPlaceHolder1_Logincontrol1_SmaIdLoginButton').count() > 0
-                        except Exception:
-                            has_login_widget = False
-                        if not has_login_widget:
-                            logged_in = True
-                            break
+                        self.logger.info(f"Browser navigation: {current_url}")
+                    
+                    # Check if we have the required authentication cookie
+                    cookies = context.cookies()
+                    has_auth_cookie = any(cookie['name'] == '.SunnyPortalFormsLogin' for cookie in cookies)
+                    auth_cookie_value = next((cookie['value'] for cookie in cookies if cookie['name'] == '.SunnyPortalFormsLogin'), None)
+                    
+                    self.logger.debug(f"Authentication cookie present: {has_auth_cookie}")
+                    if has_auth_cookie:
+                        self.logger.debug(f"Auth cookie value: {auth_cookie_value[:10]}... (truncated)")
+                    
+                    # Check if we're on the Plants page with authentication
+                    is_on_plants_page = "/Plants" in current_url
+                    self.logger.debug(f"On Plants page: {is_on_plants_page}")
+                    
+                    # Only consider login successful when on Plants page AND authentication cookie is present
+                    if is_on_plants_page and has_auth_cookie:
+                        logged_in = True
+                        self.logger.info("Login successful - reached Plants page with valid session")
+                        
+                        # Add a delay to let the user see the Plants page if not in headless mode
+                        if not headless:
+                            self.logger.info("Keeping browser open for 30 seconds to show Plants page...")
+                            page.wait_for_timeout(30000)  # 30 seconds
+                        
+                        break
+                    
+                    # Log progress every 15 seconds
+                    if time.time() % 15 < 1:
+                        elapsed = int(time.time() - (end_time - timeout_seconds))
+                        self.logger.info(f"Waiting for login... {elapsed}/{timeout_seconds} seconds elapsed")
+                    
                     time.sleep(1)
+                
                 if not logged_in:
                     self.logger.error("Interactive login timed out.")
                     browser.close()
                     return False
+                
                 all_cookies = context.cookies()
                 with open(cookies_path, 'w', encoding='utf-8') as f:
                     json.dump(all_cookies, f)
                 self.logger.info(f"Saved cookies to {cookies_path}")
-                browser.close()
                 # import cookies to requests session
                 self.session.cookies.clear()
                 for c in all_cookies:
@@ -321,7 +368,9 @@ class SunnyPortalAPI:
                 if self._cookies_valid():
                     self.is_logged_in = True
                     self.save_cookies()
+                    browser.close()
                     return True
+                browser.close()
                 return False
         except Exception as e:
             self.logger.error(f"Interactive login failed: {str(e)}")
@@ -680,6 +729,34 @@ class SunnyPortalAPI:
                 return None
         
         try:
+            # First, try to get the plant list directly from the API if logged in
+            if self.is_logged_in:
+                api_plants_data = self.get_plant_list_api()
+                if api_plants_data and api_plants_data.get('aaData'):
+                    self.logger.info("Successfully retrieved plant list from API after login.")
+                    plants = []
+                    for row in api_plants_data['aaData']:
+                        # Assuming 'Link' contains the plant ID in its href
+                        plant_link_html = row.get('Link', '')
+                        plant_id_match = re.search(r'plant=([^&"\']+)', plant_link_html)
+                        plant_id = plant_id_match.group(1) if plant_id_match else None
+                        
+                        name_match = re.search(r'<a[^>]*>([^<]+)</a>', plant_link_html)
+                        name = name_match.group(1).strip() if name_match else plant_id
+                        
+                        if plant_id:
+                            plants.append({
+                                'id': plant_id,
+                                'name': name,
+                                'location': row.get('Location', ''),
+                                'power': row.get('PeakPower', ''),
+                                'energy_today': row.get('YieldToday', ''),
+                                'energy_total': row.get('YieldTotal', ''),
+                                'status': '', # Status is not directly available in this API response
+                            })
+                    return plants
+
+            # Fallback to fetching the Plants page and parsing HTML if API fails or not logged in
             plants_url = f"{self.base_url}/Plants"
             response = self.session.get(plants_url)
             
@@ -777,8 +854,8 @@ class SunnyPortalAPI:
         soup = BeautifulSoup(html_content, 'html.parser')
         plants = []
         
-        # The plant list is in a table with class 'dataTable plantList'
-        table = soup.find('table', {'class': 'dataTable plantList'})
+        # The plant list is in a table with class containing 'dataTable' and 'plantList'
+        table = soup.find('table', {'class': re.compile(r'dataTable.*plantList', re.IGNORECASE)})
         if table:
             # Find all rows in the table body
             rows = []
