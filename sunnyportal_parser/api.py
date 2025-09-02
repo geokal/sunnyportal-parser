@@ -732,6 +732,7 @@ class SunnyPortalAPI:
             # First, try to get the plant list directly from the API if logged in
             if self.is_logged_in:
                 api_plants_data = self.get_plant_list_api()
+                self.logger.info(f"API response data: {api_plants_data}") # Debugging print
                 if api_plants_data and api_plants_data.get('aaData'):
                     self.logger.info("Successfully retrieved plant list from API after login.")
                     plants = []
