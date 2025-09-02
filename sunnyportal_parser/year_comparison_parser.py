@@ -9,7 +9,9 @@ class SunnyPortalYearComparisonParser:
         self.data = {}
         
     def parse_year_comparison_data(self):
-        """Parse the year comparison data from the HTML"""
+        """Parse the year comparison data from the HTML, or return preloaded data if present"""
+        if self.data and isinstance(self.data, dict) and 'year_data' in self.data:
+            return self.data
         # Find the data table
         data_table = self.soup.find('table', {'id': 'DataTableComparison'})
         

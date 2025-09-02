@@ -10,7 +10,9 @@ class SunnyPortalAnalysisToolParser:
         self.data = {}
         
     def parse_analysis_tool_data(self):
-        """Parse the analysis tool data from the HTML"""
+        """Parse the analysis tool data from the HTML, or return preloaded data if present"""
+        if self.data and isinstance(self.data, dict) and 'device_data' in self.data:
+            return self.data
         try:
             # Extract device selection data
             device_data = self._extract_device_selection_data()

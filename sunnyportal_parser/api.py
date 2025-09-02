@@ -7,6 +7,7 @@ from bs4 import BeautifulSoup
 import re
 import pandas as pd # Added pandas for DataFrame operations if any are moved here, or for general utility
 from urllib.parse import urlparse, parse_qs, urlencode # Keep if used for URL manipulation
+from http.cookiejar import Cookie
 
 from .year_comparison_parser import SunnyPortalYearComparisonParser
 from .analysis_tool_parser import SunnyPortalAnalysisToolParser
@@ -30,8 +31,164 @@ class SunnyPortalAPI:
         handler = logging.StreamHandler()
         formatter = logging.Formatter('%(asctime)s - %(name)s - %(levelname)s - %(message)s')
         handler.setFormatter(formatter)
-        logger.addHandler(handler)
+        if not logger.handlers:
+            logger.addHandler(handler)
         return logger
+
+    # ------------------------------
+    # Cookie persistence utilities
+    # ------------------------------
+    def save_cookies(self, file_path="cookies.json"):
+        try:
+            cookies = []
+            for c in self.session.cookies:
+                cookies.append({
+                    'name': c.name,
+                    'value': c.value,
+                    'domain': c.domain,
+                    'path': c.path,
+                    'secure': c.secure,
+                    'expires': c.expires
+                })
+            with open(file_path, 'w', encoding='utf-8') as f:
+                json.dump(cookies, f)
+            self.logger.info(f"Saved {len(cookies)} cookies to {file_path}")
+        except Exception as e:
+            self.logger.error(f"Failed to save cookies: {str(e)}")
+
+    def load_cookies(self, file_path="cookies.json"):
+        try:
+            with open(file_path, 'r', encoding='utf-8') as f:
+                cookies = json.load(f)
+            self.session.cookies.clear()
+            for c in cookies:
+                cookie = Cookie(
+                    version=0,
+                    name=c.get('name', ''),
+                    value=c.get('value', ''),
+                    port=None,
+                    port_specified=False,
+                    domain=c.get('domain', ''),
+                    domain_specified=True,
+                    domain_initial_dot=c.get('domain', '').startswith('.'),
+                    path=c.get('path', '/'),
+                    path_specified=True,
+                    secure=c.get('secure', False),
+                    expires=c.get('expires', None),
+                    discard=False,
+                    comment=None,
+                    comment_url=None,
+                    rest={}
+                )
+                self.session.cookies.set_cookie(cookie)
+            self.logger.info(f"Loaded {len(cookies)} cookies from {file_path}")
+        except FileNotFoundError:
+            self.logger.info(f"Cookie file {file_path} not found.")
+        except Exception as e:
+            self.logger.error(f"Failed to load cookies: {str(e)}")
+
+    def _cookies_valid(self) -> bool:
+        try:
+            # Warm up Start.aspx to establish session cookies if needed
+            try:
+                self.session.get(f"{self.base_url}/Templates/Start.aspx", allow_redirects=True)
+            except Exception:
+                pass
+            resp = self.session.get(f"{self.base_url}/Plants", allow_redirects=True)
+            # Invalid if redirected to Keycloak or login page
+            if 'login.sma.energy' in resp.url or 'login' in resp.url.lower():
+                return False
+            # Consider valid if we are on sunnyportal domain with 200
+            return resp.status_code == 200 and self.base_url in resp.url
+        except Exception:
+            return False
+
+    # ------------------------------
+    # Interactive login via Playwright
+    # ------------------------------
+    def interactive_login(self, cookies_path="cookies.json", headless=False, timeout_seconds=300) -> bool:
+        try:
+            try:
+                from playwright.sync_api import sync_playwright
+            except ImportError:
+                self.logger.error("Playwright not installed. Install with: pip install playwright && python -m playwright install")
+                return False
+
+            with sync_playwright() as p:
+                browser = p.chromium.launch(headless=headless)
+                context = browser.new_context()
+                page = context.new_page()
+                page.goto(f"{self.base_url}/Templates/Start.aspx")
+                # Click the SMA ID Login button if present to trigger Keycloak
+                try:
+                    page.wait_for_selector('#ctl00_ContentPlaceHolder1_Logincontrol1_SmaIdLoginButton', timeout=5000)
+                    page.click('#ctl00_ContentPlaceHolder1_Logincontrol1_SmaIdLoginButton')
+                except Exception:
+                    pass
+
+                end_time = time.time() + timeout_seconds
+                logged_in = False
+                last_url = None
+                # Wait loop: allow user to finish Keycloak, then wait until back on sunnyportal
+                while time.time() < end_time:
+                    try:
+                        page.wait_for_load_state('networkidle', timeout=3000)
+                    except Exception:
+                        pass
+                    current_url = page.url
+                    if current_url != last_url:
+                        last_url = current_url
+                        self.logger.info(f"Browser at: {current_url}")
+                    if self.base_url in current_url and ("/Plants" in current_url or "/Templates/" in current_url):
+                        # Heuristic: if login widget is absent, we are logged in
+                        try:
+                            has_login_widget = page.locator('#ctl00_ContentPlaceHolder1_Logincontrol1_SmaIdLoginButton').count() > 0
+                        except Exception:
+                            has_login_widget = False
+                        if not has_login_widget:
+                            logged_in = True
+                            break
+                    time.sleep(1)
+                if not logged_in:
+                    self.logger.error("Interactive login timed out.")
+                    browser.close()
+                    return False
+                all_cookies = context.cookies()
+                with open(cookies_path, 'w', encoding='utf-8') as f:
+                    json.dump(all_cookies, f)
+                browser.close()
+                # import cookies to requests session
+                self.session.cookies.clear()
+                for c in all_cookies:
+                    domain = c.get('domain', '')
+                    if 'sunnyportal.com' in domain or 'sma.energy' in domain:
+                        cookie = Cookie(
+                            version=0,
+                            name=c.get('name', ''),
+                            value=c.get('value', ''),
+                            port=None,
+                            port_specified=False,
+                            domain=domain,
+                            domain_specified=True,
+                            domain_initial_dot=domain.startswith('.'),
+                            path=c.get('path', '/'),
+                            path_specified=True,
+                            secure=c.get('secure', False),
+                            expires=c.get('expires', None),
+                            discard=False,
+                            comment=None,
+                            comment_url=None,
+                            rest={}
+                        )
+                        self.session.cookies.set_cookie(cookie)
+                if self._cookies_valid():
+                    self.is_logged_in = True
+                    self.save_cookies()
+                    return True
+                return False
+        except Exception as e:
+            self.logger.error(f"Interactive login failed: {str(e)}")
+            return False
 
     def _extract_hidden_fields(self, html_content):
         """Extract all hidden form fields from HTML"""
@@ -47,9 +204,23 @@ class SunnyPortalAPI:
                 
         return form_data
 
-    def login(self):
-        """Authenticate with SunnyPortal using SMA ID (Keycloak) authentication"""
+    def login(self, cookies_path="cookies.json", use_interactive=True):
+        """Authenticate with SunnyPortal using SMA ID (Keycloak) authentication.
+        Tries cookies, then optional interactive login, then legacy form submit.
+        """
         try:
+            # Try cookies first
+            self.load_cookies(cookies_path)
+            if self._cookies_valid():
+                self.is_logged_in = True
+                self.logger.info("Logged in using existing cookies")
+                return True
+            # Interactive login if allowed
+            if use_interactive:
+                self.logger.info("Attempting interactive browser login...")
+                if self.interactive_login(cookies_path=cookies_path, headless=False):
+                    self.logger.info("Interactive login successful")
+                    return True
             # Step 1: Get the initial login page to start the OAuth flow
             login_page_url = f"{self.base_url}/Templates/Start.aspx"
             response = self.session.get(login_page_url)
@@ -81,43 +252,40 @@ class SunnyPortalAPI:
                 else:
                     return False
             else:
-                # The button might have a direct href or use JavaScript
+                # Emulate ASP.NET postback click on the SMA ID login button to reach Keycloak
                 href = sma_id_button.get('href', '')
-                if href.startswith('javascript:'):
-                    # Extract URL from JavaScript
-                    url_match = re.search(r"window\.location\.href='([^']+)'", href)
-                    if url_match:
-                        auth_url = url_match.group(1)
-                    else:
-                        # Fallback: Try to construct the OAuth URL manually if JS parsing fails
-                        self.logger.warning("Could not extract auth URL from JavaScript. Using fallback URL.")
-                        auth_url = f"{self.auth_url}/auth/realms/SMA/protocol/openid-connect/auth?response_type=code&client_id=SunnyPortalClassic&redirect_uri=https%3A%2F%2Fwww.sunnyportal.com%2FTemplates%2FStart.aspx&ui_locales=en"
+                if href.startswith('javascript:') and 'SmaIdLoginButton' in href:
+                    self.logger.info("Submitting ASP.NET postback to trigger Keycloak redirect...")
+                    post_data = self._extract_hidden_fields(response.text)
+                    post_data['__EVENTTARGET'] = 'ctl00$ContentPlaceHolder1$Logincontrol1$SmaIdLoginButton'
+                    post_data['__EVENTARGUMENT'] = ''
+                    form_action = response.url  # Start.aspx
+                    auth_response = self.session.post(form_action, data=post_data, allow_redirects=True)
                 else:
+                    # Fallback: try to follow direct href
                     auth_url = href
-                    
-                # Step 3: Follow the OAuth authorization URL
-                auth_response = self.session.get(auth_url, allow_redirects=True)
+                    self.logger.info(f"Requesting auth URL: {auth_url}")
+                    auth_response = self.session.get(auth_url, allow_redirects=True)
+                    if (auth_response.status_code != 200 or 'kc-form-login' not in auth_response.text) and '/realms/' in auth_url and '/auth/realms/' not in auth_url:
+                        legacy_url = auth_url.replace('/realms/', '/auth/realms/')
+                        self.logger.info(f"Retrying legacy auth URL: {legacy_url}")
+                        auth_response = self.session.get(legacy_url, allow_redirects=True)
                 
                 if auth_response.status_code != 200:
                     self.logger.error(f"Failed to retrieve auth page: {auth_response.status_code}. Content: {auth_response.text[:500]}")
                     return False
                 auth_response_text = auth_response.text
+                try:
+                    with open("auth_page.html", "w", encoding="utf-8") as f:
+                        f.write(auth_response_text)
+                except Exception:
+                    pass
                 
             # Step 4: Extract the login form details
-            form_data = self._extract_hidden_fields(auth_response_text)
-            
-            # Add login credentials to form data
-            form_data.update({
-                'username': self.username,
-                'password': self.password,
-                'rememberMe': 'on'
-            })
-            
-            # Find the form action URL
             soup = BeautifulSoup(auth_response_text, 'html.parser')
-            login_form = soup.find('form', {'name': 'loginForm'})
+            login_form = soup.find('form', {'id': 'kc-form-login'}) or soup.find('form', {'name': 'loginForm'}) or soup.find('form', {'action': re.compile(r'login-actions/.+authenticate')})
             if not login_form:
-                self.logger.error("Login form not found on auth page. Check page structure.")
+                self.logger.error("Login form not found on auth page. See auth_page.html for details.")
                 return False
                 
             form_action = login_form.get('action')
@@ -128,6 +296,27 @@ class SunnyPortalAPI:
                 form_action = f"{self.auth_url}{form_action}"
                 
             # Step 5: Submit the login form
+            form_data = {}
+            # include hidden inputs from the form only
+            try:
+                for field in login_form.find_all('input'):
+                    field_type = field.get('type', '').lower()
+                    name = field.get('name')
+                    if not name:
+                        continue
+                    if field_type in ['hidden']:
+                        form_data[name] = field.get('value', '')
+            except Exception:
+                pass
+            form_data.update({
+                'username': self.username,
+                'password': self.password,
+                'rememberMe': 'on'
+            })
+            # Some Keycloak themes expect the submit button name to be present
+            if not form_data.get('login'):
+                form_data['login'] = 'Log in'
+            self.logger.info(f"Submitting credentials to: {form_action}")
             login_response = self.session.post(form_action, data=form_data, allow_redirects=True)
             
             # Step 6: Check if login was successful
@@ -135,6 +324,7 @@ class SunnyPortalAPI:
             if "PlantOverview" in login_response.text or "Plants" in login_response.text or "Dashboard" in login_response.url:
                 self.is_logged_in = True
                 self.logger.info("Successfully logged in to SunnyPortal")
+                self.save_cookies(cookies_path)
                 return True
             else:
                 self.logger.error("Login failed - check credentials or if page structure has changed.")
@@ -357,7 +547,83 @@ class SunnyPortalAPI:
             response = self.session.get(plants_url)
             
             if response.status_code == 200:
-                return self._parse_plant_list(response.text)
+                # Save for debugging/inspection
+                try:
+                    with open("plants.html", "w", encoding="utf-8") as f:
+                        f.write(response.text)
+                except Exception:
+                    pass
+                # If the page contains the SMA ID login widget, we are not authenticated for this request
+                if 'Logincontrol1_SmaIdLoginButton' in response.text or 'SmaIdLoginButton' in response.text:
+                    self.logger.info("Plants page shows login widget. Attempting interactive login and retry...")
+                    if self.interactive_login(cookies_path="cookies.json", headless=False):
+                        response = self.session.get(plants_url)
+                        try:
+                            with open("plants.html", "w", encoding="utf-8") as f:
+                                f.write(response.text)
+                        except Exception:
+                            pass
+                    else:
+                        self.logger.error("Interactive login failed; cannot load plant list.")
+                        return []
+
+                plants = self._parse_plant_list(response.text)
+                # Fallback 1: Simple list page
+                if not plants:
+                    try:
+                        simple_url = f"{self.base_url}/Templates/UserPlants.aspx"
+                        simple_resp = self.session.get(simple_url)
+                        if simple_resp.status_code == 200:
+                            plants = self._parse_plant_list(simple_resp.text)
+                            try:
+                                with open("plants_simple.html", "w", encoding="utf-8") as f:
+                                    f.write(simple_resp.text)
+                            except Exception:
+                                pass
+                    except Exception:
+                        pass
+                # Fallback 2: Download endpoint (may return CSV)
+                if not plants:
+                    try:
+                        dl_url = f"{self.base_url}/Plants/Download"
+                        dl_resp = self.session.get(dl_url)
+                        if dl_resp.status_code == 200 and dl_resp.text:
+                            try:
+                                import csv
+                                from io import StringIO
+                                reader = csv.DictReader(StringIO(dl_resp.text))
+                                for row in reader:
+                                    name = row.get('Name') or row.get('PV System') or row.get('Plant') or ''
+                                    href = row.get('Link') or ''
+                                    plant_id = None
+                                    m = re.search(r'plant=([^&]+)', href)
+                                    if m:
+                                        plant_id = m.group(1)
+                                    plants.append({
+                                        'id': plant_id,
+                                        'name': name,
+                                        'location': row.get('Location', ''),
+                                        'power': row.get('PV system power', ''),
+                                        'energy_today': row.get('Energy today', ''),
+                                        'energy_total': row.get('Energy total', ''),
+                                        'status': row.get('Status', ''),
+                                    })
+                            except Exception:
+                                pass
+                    except Exception:
+                        pass
+                # Fallback 3: Use Playwright to scrape the rendered Plants table
+                if not plants:
+                    self.logger.info("Falling back to browser scrape for plant list...")
+                    try:
+                        plants = self._get_plants_via_browser()
+                    except Exception as e:
+                        self.logger.error(f"Browser scrape failed: {str(e)}")
+                if not plants:
+                    self.logger.warning("Parsed zero plants from Plants page. See plants.html for current markup.")
+                # Keep only entries with a valid plant id
+                plants = [p for p in (plants or []) if p.get('id')]
+                return plants
             else:
                 self.logger.error(f"Failed to retrieve plant list: {response.status_code}. Content: {response.text[:500]}")
                 return None
@@ -378,32 +644,29 @@ class SunnyPortalAPI:
         table = soup.find('table', {'class': 'dataTable plantList'})
         if table:
             # Find all rows in the table body
-            # Ensure robust handling if tbody is missing or rows are structured differently
             rows = []
             tbody = table.find('tbody')
             if tbody:
                 rows = tbody.find_all('tr')
             else:
-                # Fallback if no tbody, assume rows are direct children after a potential header row
                 all_trs = table.find_all('tr')
-                if len(all_trs) > 1: # If there's more than just a header
-                    rows = all_trs[1:] # Skip the first row assuming it's a header
-            
+                if len(all_trs) > 1:
+                    rows = all_trs[1:]
             for row in rows:
                 cols = row.find_all('td')
-                if len(cols) >= 6:  # Assuming at least 6 columns are expected
-                    # Extract plant ID from the link if available
+                if len(cols) >= 1:
+                    # Extract plant ID from the first column link if available
                     plant_link = cols[0].find('a')
                     plant_id = None
+                    name_text = cols[0].get_text(strip=True)
                     if plant_link and 'href' in plant_link.attrs:
                         href = plant_link['href']
                         plant_id_match = re.search(r'plant=([^&]+)', href)
                         if plant_id_match:
                             plant_id = plant_id_match.group(1)
-                    
                     plant = {
                         'id': plant_id,
-                        'name': cols[0].get_text(strip=True),
+                        'name': name_text,
                         'location': cols[1].get_text(strip=True) if len(cols) > 1 else '',
                         'power': cols[2].get_text(strip=True) if len(cols) > 2 else '',
                         'energy_today': cols[3].get_text(strip=True) if len(cols) > 3 else '',
@@ -412,6 +675,109 @@ class SunnyPortalAPI:
                     }
                     plants.append(plant)
         
+        # Fallback: any anchors that link to plant pages
+        if not plants:
+            for a in soup.find_all('a', href=True):
+                href = a['href']
+                m = re.search(r'plant=([^&]+)', href)
+                if m:
+                    plants.append({
+                        'id': m.group(1),
+                        'name': a.get_text(strip=True) or m.group(1),
+                        'location': '',
+                        'power': '',
+                        'energy_today': '',
+                        'energy_total': '',
+                        'status': '',
+                    })
+        
+        return plants
+
+    def _get_plants_via_browser(self):
+        """Use Playwright to extract plant list from the rendered Plants page."""
+        try:
+            from playwright.sync_api import sync_playwright
+        except ImportError:
+            raise RuntimeError("Playwright not installed. Run: pip install playwright && python -m playwright install")
+
+        plants = []
+        with sync_playwright() as p:
+            browser = p.chromium.launch(headless=False)
+            context = browser.new_context()
+            # Load cookies from file to share auth with browser context if available
+            try:
+                import json as _json
+                with open("cookies.json", "r", encoding="utf-8") as f:
+                    ck = _json.load(f)
+                context.add_cookies(ck)
+            except Exception:
+                pass
+
+            page = context.new_page()
+            # Go to Start first (some sessions need to establish ASP.NET context), then Plants
+            page.goto(f"{self.base_url}/Templates/Start.aspx")
+            try:
+                page.wait_for_load_state('networkidle', timeout=5000)
+            except Exception:
+                pass
+            page.goto(f"{self.base_url}/Plants")
+            # Wait specifically for plant list rows
+            try:
+                page.wait_for_selector('table.dataTable.plantList tbody tr', timeout=30000)
+            except Exception:
+                # As a fallback, wait for any anchor
+                page.wait_for_selector('a', timeout=15000)
+
+            # Intercept XHR responses to capture plant list JSON
+            captured = []
+            def _on_response(resp):
+                try:
+                    url = resp.url
+                    if '/Plants' in url or 'plantList' in url.lower():
+                        ctype = resp.header_value('content-type') or ''
+                        if 'application/json' in ctype or url.endswith('.json'):
+                            body = resp.text()
+                            captured.append((url, body))
+                except Exception:
+                    pass
+            page.context.on('response', _on_response)
+
+            # Trigger DataTables init by reloading
+            page.reload()
+            page.wait_for_timeout(3000)
+
+            import re as _re
+            # Parse captured JSON blobs for plant links
+            for _, body in captured:
+                try:
+                    import json as _json
+                    data = _json.loads(body)
+                    # Try common DataTables schema
+                    rows = data.get('data') or data.get('aaData') or []
+                    for row in rows:
+                        # row can be list or dict
+                        row_html = ''
+                        if isinstance(row, dict):
+                            row_html = ' '.join(str(v) for v in row.values())
+                        elif isinstance(row, list):
+                            row_html = ' '.join(str(v) for v in row)
+                        m = _re.search(r'plant=([^&"\']+)', row_html)
+                        if m:
+                            pid = m.group(1)
+                            name_m = _re.search(r'<a[^>]*>([^<]+)</a>', row_html)
+                            pname = name_m.group(1).strip() if name_m else pid
+                            plants.append({
+                                'id': pid,
+                                'name': pname,
+                                'location': '',
+                                'power': '',
+                                'energy_today': '',
+                                'energy_total': '',
+                                'status': '',
+                            })
+                except Exception:
+                    pass
+            browser.close()
         return plants
 
     def get_historical_data(self, plant_id, timespan=1, date=None):
