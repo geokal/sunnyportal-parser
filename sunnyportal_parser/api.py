@@ -35,6 +35,115 @@ class SunnyPortalAPI:
             logger.addHandler(handler)
         return logger
 
+    def get_plant_list_api(self):
+        """Fetch plant list JSON from the official API endpoint."""
+        try:
+            # First request to /Plants to establish session and cookies
+            plants_page_url = f"{self.base_url}/Plants"
+            plants_page_resp = self.session.get(plants_page_url)
+            if plants_page_resp.status_code != 200:
+                self.logger.error(f"Failed to load Plants page: {plants_page_resp.status_code}")
+                return None
+
+            # Extract all relevant cookies from session cookies
+            cookies_dict = {}
+            for cookie in self.session.cookies:
+                cookies_dict[cookie.name] = cookie.value
+
+            if ".SunnyPortalFormsLogin" not in cookies_dict:
+                self.logger.error("Required cookie '.SunnyPortalFormsLogin' not found in session.")
+                return None
+
+            base_url = "https://www.sunnyportal.com/Plants/GetPlantList"
+            params = {
+                "sEcho": "1",
+                "iColumns": "9",
+                "sColumns": ",,,,,,,,",
+                "iDisplayStart": "0",
+                "iDisplayLength": "50",
+                "mDataProp_0": "Link",
+                "sSearch_0": "",
+                "bRegex_0": "false",
+                "bSearchable_0": "true",
+                "bSortable_0": "true",
+                "mDataProp_1": "PeakPower",
+                "sSearch_1": "",
+                "bRegex_1": "false",
+                "bSearchable_1": "true",
+                "bSortable_1": "true",
+                "mDataProp_2": "YieldYesterday",
+                "sSearch_2": "",
+                "bRegex_2": "false",
+                "bSearchable_2": "true",
+                "bSortable_2": "true",
+                "mDataProp_3": "YieldToday",
+                "sSearch_3": "",
+                "bRegex_3": "false",
+                "bSearchable_3": "true",
+                "bSortable_3": "true",
+                "mDataProp_4": "YieldPreMonth",
+                "sSearch_4": "",
+                "bRegex_4": "false",
+                "bSearchable_4": "true",
+                "bSortable_4": "true",
+                "mDataProp_5": "YieldMonth",
+                "sSearch_5": "",
+                "bRegex_5": "false",
+                "bSearchable_5": "true",
+                "bSortable_5": "true",
+                "mDataProp_6": "YieldTotal",
+                "sSearch_6": "",
+                "bRegex_6": "false",
+                "bSearchable_6": "true",
+                "bSortable_6": "true",
+                "mDataProp_7": "PerformanceMonth",
+                "sSearch_7": "",
+                "bRegex_7": "false",
+                "bSearchable_7": "true",
+                "bSortable_7": "true",
+                "mDataProp_8": "PerformanceYear",
+                "sSearch_8": "",
+                "bRegex_8": "false",
+                "bSearchable_8": "true",
+                "bSortable_8": "true",
+                "sSearch": "",
+                "bRegex": "false",
+                "iSortCol_0": "1",
+                "sSortDir_0": "asc",
+                "iSortingCols": "1",
+                "_": str(int(time.time() * 1000))
+            }
+            cookies_header = "; ".join([f"{k}={v}" for k, v in cookies_dict.items()])
+            headers = {
+                "Cookie": cookies_header,
+                "Accept": "*/*",
+                "Sec-Fetch-Site": "same-origin",
+                "Accept-Language": "en-GB,en;q=0.9",
+                "Accept-Encoding": "gzip, deflate, br",
+                "Sec-Fetch-Mode": "cors",
+                "Host": "www.sunnyportal.com",
+                "Referer": "https://www.sunnyportal.com/Plants",
+                "Connection": "keep-alive",
+                "X-Requested-With": "XMLHttpRequest",
+                "User-Agent": self.session.headers.get("User-Agent", "")
+            }
+            response = self.session.get(base_url, params=params, headers=headers)
+            if response.status_code == 200:
+                try:
+                    json_data = response.json()
+                    self.logger.info(f"Successfully fetched plant list from API")
+                    return json_data
+                except Exception as json_e:
+                    self.logger.error(f"JSON parsing error: {str(json_e)}")
+                    self.logger.error(f"Response text: {response.text[:1000]}")
+                    return None
+            else:
+                self.logger.error(f"Failed to fetch plant list: {response.status_code}")
+                return None
+        except Exception as e:
+            self.logger.error(f"Exception fetching plant list: {str(e)}")
+            return None
+
     # ------------------------------
     # Cookie persistence utilities
     # ------------------------------
@@ -126,6 +235,33 @@ class SunnyPortalAPI:
                 except Exception:
                     pass
 
+                # Handle consent manager popup if present
+                try:
+                    consent_button = page.wait_for_selector('button[data-cmp="accept"]', timeout=5000)
+                    if consent_button:
+                        consent_button.click()
+                        self.logger.info("Accepted consent manager popup")
+                        # Wait a bit for consent to be processed
+                        page.wait_for_timeout(2000)
+                        # Also accept any additional consent dialogs if present
+                        additional_accept = page.query_selector('button[data-cmp="accept"]')
+                        if additional_accept:
+                            additional_accept.click()
+                            self.logger.info("Accepted additional consent popup")
+                            page.wait_for_timeout(2000)
+                        # Accept cookie banner if present
+                        try:
+                            cookie_accept = page.query_selector('button#onetrust-accept-btn-handler')
+                            if cookie_accept:
+                                cookie_accept.click()
+                                self.logger.info("Accepted cookie banner")
+                                page.wait_for_timeout(2000)
+                        except Exception:
+                            pass
+                except Exception:
+                    # Consent popup not present, continue
+                    pass
+
                 end_time = time.time() + timeout_seconds
                 logged_in = False
                 last_url = None
@@ -156,6 +292,7 @@ class SunnyPortalAPI:
                 all_cookies = context.cookies()
                 with open(cookies_path, 'w', encoding='utf-8') as f:
                     json.dump(all_cookies, f)
+                self.logger.info(f"Saved cookies to {cookies_path}")
                 browser.close()
                 # import cookies to requests session
                 self.session.cookies.clear()
