@@ -1100,34 +1100,80 @@ class SunnyPortalAPI:
         return data
 
     def get_year_comparison_data(self, plant_id, year=None):
-        """Get year comparison data for a plant"""
-        if not self.is_logged_in:
-            self.logger.info("Not logged in. Attempting to log in...")
-            if not self.login():
-                self.logger.error("Failed to log in, cannot retrieve year comparison data.")
-                return None
-        
+        """Get year comparison data for a plant using Playwright to handle ASP.NET form submission"""
         try:
-            year_comparison_url = f"{self.base_url}/FixedPages/YearComparison.aspx"
-            params = {'plant': plant_id}
-            
-            if year:
-                params['year'] = year
-                
-            response = self.session.get(year_comparison_url, params=params)
-            
-            if response.status_code == 200:
-                parser = SunnyPortalYearComparisonParser(response.text)
-                return parser.parse_year_comparison_data()
-            else:
-                self.logger.error(f"Failed to retrieve year comparison for plant ID {plant_id}, year {year}: {response.status_code}. Content: {response.text[:500]}")
-                return None
-                
-        except requests.exceptions.RequestException as req_e:
-            self.logger.error(f"Network or HTTP error retrieving year comparison data: {str(req_e)}")
+            from playwright.sync_api import sync_playwright
+        except ImportError:
+            self.logger.error("Playwright not installed. Run: pip install playwright && python -m playwright install")
             return None
+
+        try:
+            with sync_playwright() as p:
+                browser = p.chromium.launch(headless=True)
+                context = browser.new_context()
+                page = context.new_page()
+
+                # Load cookies from requests session into Playwright context
+                cookies = []
+                for c in self.session.cookies:
+                    cookies.append({
+                        'name': c.name,
+                        'value': c.value,
+                        'domain': c.domain,
+                        'path': c.path,
+                        'httpOnly': False,
+                        'secure': c.secure,
+                        'sameSite': 'Lax'
+                    })
+                context.add_cookies(cookies)
+
+                # Navigate to YearComparison page
+                url = f"{self.base_url}/FixedPages/YearComparison.aspx?plant={plant_id}"
+                page.goto(url)
+                page.wait_for_load_state('networkidle')
+
+                # Check if the year dropdown is inside an iframe
+                # Removed iframe detection, always use main page context
+                frame = page
+
+                # If year is specified, select year in dropdown and submit form
+                if year:
+                    # Select year in dropdown (assuming dropdown id or name)
+                    try:
+                        # Click the tab to expand the Total yield div if needed
+                        tab_selector = '#ctl00_ContentPlaceHolder1_UserControlShowYearComparison1_LinkButtonStdPlantPerformance_Tab'
+                        if frame.locator(tab_selector).count() > 0:
+                            frame.click(tab_selector)
+                            frame.wait_for_timeout(2000)  # Wait for animation/transition
+
+                        # Wait for container div to be visible before interacting
+                        frame.wait_for_selector('#ctl00_ContentPlaceHolder1_UserControlShowYearComparison1_DataDiv', timeout=30000)
+                        # Wait longer for dropdown to be visible in the main page
+                        frame.wait_for_selector('select[name="ctl00$ContentPlaceHolder1$UserControlShowYearComparison1$DropDownListYear"]', timeout=30000)
+                        # Instead of select_option, use JavaScript to set value and trigger change event
+                        frame.evaluate(f'''
+                            () => {{
+                                const select = document.querySelector('select[name="ctl00$ContentPlaceHolder1$UserControlShowYearComparison1$DropDownListYear"]');
+                                if (select) {{
+                                    select.value = '{year}';
+                                    select.dispatchEvent(new Event('change', {{ bubbles: true }}));
+                                }}
+                            }}
+                        ''')
+                        # Wait for submit button to be visible and enabled
+                        frame.wait_for_selector('input[id="ctl00_ContentPlaceHolder1_UserControlShowYearComparison1_ImageButtonSubmit"]:not([disabled])', timeout=30000)
+                        # Submit the form
+                        frame.click('input[id="ctl00_ContentPlaceHolder1_UserControlShowYearComparison1_ImageButtonSubmit"]')
+                        frame.wait_for_load_state('networkidle')
+                    except Exception as e:
+                        self.logger.error(f"Failed to select year or submit form: {str(e)}")
+
+                # Get page content after form submission
+                content = page.content()
+                browser.close()
+                return content
         except Exception as e:
-            self.logger.error(f"An unexpected error occurred retrieving year comparison data: {str(e)}")
+            self.logger.error(f"Error fetching year comparison data with Playwright: {str(e)}")
             return None
 
     def get_analysis_tool_data(self, plant_id):
