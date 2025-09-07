@@ -17,16 +17,29 @@ A Python-based tool for parsing and extracting data from Sunny Portal, a web pla
    cd sunnyportal-parser
    ```
 
-2. Install Python dependencies:
+2. (Optional) Create a virtual environment:
+   ```bash
+   python -m venv venv
+   ```
+   Activate it:
+   - On Windows: `venv\Scripts\activate`
+   - On Unix/macOS: `source venv/bin/activate`
+
+3. Install Python dependencies:
    ```bash
    pip install -r requirements.txt
    ```
 
-3. Install Playwright and its browser binaries (required for web automation):
+4. Install Playwright:
    ```bash
-   pip install playwright
-   python -m playwright install
+   pip install playwright chromium
    ```
+
+5. Run the main script:
+   ```bash
+   python main.py
+   ```
+   (Ensure your Sunny Portal credentials are set as environment variables; see Usage section for details)
 
 ## Getting Started with uv
 
@@ -51,6 +64,12 @@ Note: `uv init` and `uv venv` are separate commands that cannot be combined into
 4. Install requirements:
    ```bash
    uv pip install -r requirements.txt
+   ```
+
+5. Install Playwright browsers:
+   ```bash
+   uv run python -m playwright install chromium  # Install only Chromium for faster setup
+   # Or install all browsers: uv run python -m playwright install
    ```
 
 ## Usage
