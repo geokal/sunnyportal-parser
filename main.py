@@ -31,10 +31,18 @@ def main():
     start_year = 2011
     end_year = 2018
 
-    for plant in plants:
+    # Focus on first plant only for debugging
+    if plants:
+        plant = plants[0]  # Process only the first plant
         plant_id = plant['id']
         plant_name = plant['name'].replace(" ", "_").replace("/", "_")
-        print(f"Processing plant: {plant_name} (ID: {plant_id})")
+        print(f"Processing FIRST plant only: {plant_name} (ID: {plant_id})")
+
+        # Comment out the loop for all plants - we'll focus on one plant first
+        # for plant in plants:
+        #     plant_id = plant['id']
+        #     plant_name = plant['name'].replace(" ", "_").replace("/", "_")
+        #     print(f"Processing plant: {plant_name} (ID: {plant_id})")
 
         all_years_data = []
 
@@ -73,6 +81,16 @@ def main():
             print(f"  Exported year comparison data to {csv_path}")
         else:
             print(f"  No year comparison data collected for plant {plant_name}")
+
+        # Comment out the rest of the original loop
+        #     if all_years_data:
+        #         # Concatenate all yearly DataFrames into one
+        #         df = pd.concat(all_years_data, ignore_index=True)
+        #         csv_path = os.path.join(export_dir, f"{plant_name}_{plant_id}_year_comparison_2011_2018.csv")
+        #         df.to_csv(csv_path, index=False)
+        #         print(f"  Exported year comparison data to {csv_path}")
+        #     else:
+        #         print(f"  No year comparison data collected for plant {plant_name}")
 
     print("Data collection and export completed.")
 

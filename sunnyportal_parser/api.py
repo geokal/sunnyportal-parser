@@ -732,7 +732,7 @@ class SunnyPortalAPI:
             # First, try to get the plant list directly from the API if logged in
             if self.is_logged_in:
                 api_plants_data = self.get_plant_list_api()
-                self.logger.info(f"API response data: {api_plants_data}") # Debugging print
+                #self.logger.info(f"API response data: {api_plants_data}") # Debugging print
                 if api_plants_data and api_plants_data.get('aaData'):
                     self.logger.info("Successfully retrieved plant list from API after login.")
                     plants = []
@@ -1099,8 +1099,83 @@ class SunnyPortalAPI:
         
         return data
 
+    def record_manual_workflow(self):
+        """Record manual workflow for accessing YearComparison page"""
+        try:
+            from playwright.sync_api import sync_playwright
+        except ImportError:
+            self.logger.error("Playwright not installed. Run: pip install playwright && python -m playwright install")
+            return None
+
+        self.logger.info("🎬 Starting manual workflow recording...")
+        self.logger.info("📋 Please follow these steps in the browser:")
+        self.logger.info("1. Go to Sunny Portal login page")
+        self.logger.info("2. Log in with your credentials")
+        self.logger.info("3. Navigate to Plants page")
+        self.logger.info("4. Click on a plant (preferably one with data)")
+        self.logger.info("5. Navigate to YearComparison page")
+        self.logger.info("6. Select a year if needed")
+        self.logger.info("7. Close the browser when done")
+
+        try:
+            with sync_playwright() as p:
+                browser = p.chromium.launch(headless=False)  # Keep visible for recording
+                context = browser.new_context()
+
+                # Start recording
+                page = context.new_page()
+                page.goto(f"{self.base_url}/Templates/Start.aspx")
+
+                self.logger.info("🔴 Recording started - perform your manual workflow now...")
+                self.logger.info("⚠️  Press Ctrl+C in terminal when finished to save the recording")
+
+                # Keep browser open for manual interaction
+                try:
+                    while True:
+                        # Check current URL every second
+                        current_url = page.url
+                        if current_url != getattr(self, '_last_url', ''):
+                            self.logger.info(f"📍 Current URL: {current_url}")
+                            self._last_url = current_url
+
+                        # Check for YearComparison page
+                        if "/FixedPages/YearComparison.aspx" in current_url:
+                            self.logger.info("🎯 Detected YearComparison page!")
+                            self.logger.info("💾 Saving page content for analysis...")
+
+                            # Save the page content
+                            content = page.content()
+                            try:
+                                with open("year_comparison_manual_recording.html", "w", encoding="utf-8") as f:
+                                    f.write(content)
+                                self.logger.info("✅ Saved YearComparison page content to year_comparison_manual_recording.html")
+                            except Exception as e:
+                                self.logger.error(f"Failed to save content: {str(e)}")
+
+                        time.sleep(1)
+
+                except KeyboardInterrupt:
+                    self.logger.info("🛑 Recording stopped by user")
+                    self.logger.info("📊 Final URL: " + page.url)
+
+                    # Save final page content
+                    final_content = page.content()
+                    try:
+                        with open("year_comparison_final_recording.html", "w", encoding="utf-8") as f:
+                            f.write(final_content)
+                        self.logger.info("✅ Saved final page content to year_comparison_final_recording.html")
+                    except Exception as e:
+                        self.logger.error(f"Failed to save final content: {str(e)}")
+
+                browser.close()
+                return None
+
+        except Exception as e:
+            self.logger.error(f"Error in manual workflow recording: {str(e)}")
+            return None
+
     def get_year_comparison_data(self, plant_id, year=None):
-        """Get year comparison data for a plant using Playwright to handle ASP.NET form submission"""
+        """Get year comparison data for a plant using Playwright with proper authentication"""
         try:
             from playwright.sync_api import sync_playwright
         except ImportError:
@@ -1111,47 +1186,154 @@ class SunnyPortalAPI:
             with sync_playwright() as p:
                 browser = p.chromium.launch(headless=True)
                 context = browser.new_context()
-                page = context.new_page()
 
                 # Load cookies from requests session into Playwright context
                 cookies = []
                 for c in self.session.cookies:
-                    cookies.append({
+                    cookie_dict = {
                         'name': c.name,
                         'value': c.value,
                         'domain': c.domain,
                         'path': c.path,
-                        'httpOnly': False,
                         'secure': c.secure,
                         'sameSite': 'Lax'
-                    })
+                    }
+                    # Handle httpOnly attribute carefully - it may not exist on all cookie objects
+                    try:
+                        cookie_dict['httpOnly'] = c.httpOnly
+                    except AttributeError:
+                        cookie_dict['httpOnly'] = False  # Default to False if not available
+
+                    cookies.append(cookie_dict)
                 context.add_cookies(cookies)
+                self.logger.info(f"Loaded {len(cookies)} cookies into Playwright context")
 
-                # Navigate to YearComparison page
-                url = f"{self.base_url}/FixedPages/YearComparison.aspx?plant={plant_id}"
-                page.goto(url)
+                # Verify we have the essential authentication cookie
+                auth_cookies = [c for c in cookies if c['name'] == '.SunnyPortalFormsLogin']
+                if not auth_cookies:
+                    self.logger.error("No .SunnyPortalFormsLogin cookie found in session!")
+                    browser.close()
+                    return None
+                else:
+                    self.logger.info(f"Found authentication cookie: {auth_cookies[0]['name']} (value: {auth_cookies[0]['value'][:20]}...)")
+
+                # Navigate to Plants page first to establish full session
+                self.logger.info("Navigating to Plants page to establish full session")
+                page = context.new_page()
+                page.goto(f"{self.base_url}/Plants")
                 page.wait_for_load_state('networkidle')
+                self.logger.info(f"Plants page loaded: {page.url}")
 
-                # Check if the year dropdown is inside an iframe
-                # Removed iframe detection, always use main page context
-                frame = page
+                # Check if we're still on Plants page (good) or redirected to login (bad)
+                if "/Plants" not in page.url:
+                    self.logger.warning(f"Redirected from Plants page to: {page.url}")
+                    # If redirected to login, we need to authenticate
+                    if "login" in page.url.lower() or "Start.aspx" in page.url:
+                        self.logger.info("Redirected to login page, attempting authentication...")
+                        # Click the SMA ID Login button
+                        try:
+                            page.wait_for_selector('#ctl00_ContentPlaceHolder1_Logincontrol1_SmaIdLoginButton', timeout=10000)
+                            page.click('#ctl00_ContentPlaceHolder1_Logincontrol1_SmaIdLoginButton')
+                            self.logger.info("Clicked SMA ID Login button")
+
+                            # Wait for redirect back to Plants page
+                            page.wait_for_url("**/Plants", timeout=120000)  # 2 minutes timeout
+                            self.logger.info("Successfully authenticated and returned to Plants page")
+
+                        except Exception as e:
+                            self.logger.error(f"Authentication failed: {str(e)}")
+                            browser.close()
+                            return None
+
+                # Try to navigate to a working plant first to establish session context
+                # Let's try the second plant which seems to have data
+                working_plant_id = "c9dda5db-25a7-4fea-94a6-a564091e5f7b"  # The KARAVAS plant that has data
+                self.logger.info(f"Trying to establish plant context with working plant: {working_plant_id}")
+
+                # Navigate to working plant Dashboard first
+                working_dashboard_url = f"{self.base_url}/FixedPages/Dashboard.aspx?plant={working_plant_id}"
+                page.goto(working_dashboard_url)
+                page.wait_for_load_state('networkidle')
+                self.logger.info(f"Working plant Dashboard result: {page.url}")
+
+                if "/FixedPages/Dashboard.aspx" in page.url:
+                    self.logger.info("Successfully reached working plant Dashboard - context established")
+                    # Wait for context to be established
+                    page.wait_for_timeout(3000)
+
+                    # Now try to navigate to the target plant's Dashboard
+                    self.logger.info(f"Now navigating to target plant Dashboard: {plant_id}")
+                    target_dashboard_url = f"{self.base_url}/FixedPages/Dashboard.aspx?plant={plant_id}"
+                    page.goto(target_dashboard_url)
+                    page.wait_for_load_state('networkidle')
+                    self.logger.info(f"Target plant Dashboard result: {page.url}")
+
+                    if "/FixedPages/Dashboard.aspx" in page.url and f"plant={plant_id}" in page.url:
+                        self.logger.info("Successfully reached target plant Dashboard")
+                        page.wait_for_timeout(2000)
+                    else:
+                        self.logger.warning(f"Target plant Dashboard navigation failed. Current URL: {page.url}")
+                else:
+                    self.logger.warning(f"Working plant Dashboard navigation failed. Current URL: {page.url}")
+                    # Fallback to original approach
+                    self.logger.info("Trying original direct navigation as fallback")
+                    dashboard_url = f"{self.base_url}/FixedPages/Dashboard.aspx?plant={plant_id}"
+                    page.goto(dashboard_url)
+                    page.wait_for_load_state('networkidle')
+                    self.logger.info(f"Fallback Dashboard navigation result: {page.url}")
+
+                # Now try to navigate to YearComparison from the plant page
+                year_comparison_url = f"{self.base_url}/FixedPages/YearComparison.aspx"
+                if year:
+                    year_comparison_url += f"?year={year}"
+                self.logger.info(f"Navigating to YearComparison from plant page: {year_comparison_url}")
+
+                page.goto(year_comparison_url)
+                page.wait_for_load_state('networkidle')
+                self.logger.info(f"YearComparison page loaded: {page.url}")
+
+                # Check if we successfully reached YearComparison
+                if "/FixedPages/YearComparison.aspx" not in page.url:
+                    self.logger.error(f"Failed to reach YearComparison page. Current URL: {page.url}")
+                    # Save debug content
+                    try:
+                        with open("year_comparison_failed_navigation.html", "w", encoding="utf-8") as f:
+                            f.write(page.content())
+                        self.logger.info("Saved failed navigation content to year_comparison_failed_navigation.html")
+                    except Exception:
+                        pass
+                    browser.close()
+                    return None
+
+                # Wait for the YearComparison page to fully load with data
+                self.logger.info("Waiting for YearComparison page data to load...")
+                try:
+                    # Wait for the specific elements from the HTML structure
+                    page.wait_for_selector('span#ctl00_ContentPlaceHolder1_UserControlShowYearComparison1_ChannelLabel', timeout=15000)
+                    page.wait_for_selector('table#DataTableComparison', timeout=5000)
+                    self.logger.info("Found Total yield [MWh] label and data table on YearComparison page")
+
+                    # Additional wait to ensure all data is loaded
+                    page.wait_for_timeout(3000)
+                    self.logger.info("YearComparison page data fully loaded")
+
+                except Exception as e:
+                    self.logger.warning(f"Could not verify YearComparison data loaded: {str(e)}")
+                    # Save current page content for debugging
+                    try:
+                        with open("year_comparison_page_debug.html", "w", encoding="utf-8") as f:
+                            f.write(page.content())
+                        self.logger.info("Saved YearComparison page content to year_comparison_page_debug.html for debugging")
+                    except Exception:
+                        pass
 
                 # If year is specified, select year in dropdown and submit form
                 if year:
-                    # Select year in dropdown (assuming dropdown id or name)
                     try:
-                        # Click the tab to expand the Total yield div if needed
-                        tab_selector = '#ctl00_ContentPlaceHolder1_UserControlShowYearComparison1_LinkButtonStdPlantPerformance_Tab'
-                        if frame.locator(tab_selector).count() > 0:
-                            frame.click(tab_selector)
-                            frame.wait_for_timeout(2000)  # Wait for animation/transition
-
-                        # Wait for container div to be visible before interacting
-                        frame.wait_for_selector('#ctl00_ContentPlaceHolder1_UserControlShowYearComparison1_DataDiv', timeout=30000)
-                        # Wait longer for dropdown to be visible in the main page
-                        frame.wait_for_selector('select[name="ctl00$ContentPlaceHolder1$UserControlShowYearComparison1$DropDownListYear"]', timeout=30000)
-                        # Instead of select_option, use JavaScript to set value and trigger change event
-                        frame.evaluate(f'''
+                        # Wait for dropdown to be visible
+                        page.wait_for_selector('select[name="ctl00$ContentPlaceHolder1$UserControlShowYearComparison1$DropDownListYear"]', timeout=30000)
+                        # Set the year value and trigger change event
+                        page.evaluate(f''')
                             () => {{
                                 const select = document.querySelector('select[name="ctl00$ContentPlaceHolder1$UserControlShowYearComparison1$DropDownListYear"]');
                                 if (select) {{
@@ -1160,18 +1342,25 @@ class SunnyPortalAPI:
                                 }}
                             }}
                         ''')
-                        # Wait for submit button to be visible and enabled
-                        frame.wait_for_selector('input[id="ctl00_ContentPlaceHolder1_UserControlShowYearComparison1_ImageButtonSubmit"]:not([disabled])', timeout=30000)
-                        # Submit the form
-                        frame.click('input[id="ctl00_ContentPlaceHolder1_UserControlShowYearComparison1_ImageButtonSubmit"]')
-                        frame.wait_for_load_state('networkidle')
+                        # Wait for the data table to load after year selection
+                        page.wait_for_selector('table#DataTableComparison', timeout=30000)
+                        page.wait_for_load_state('networkidle')
+                        self.logger.info(f"Year selection completed for year {year}")
                     except Exception as e:
-                        self.logger.error(f"Failed to select year or submit form: {str(e)}")
+                        self.logger.error(f"Failed to select year: {str(e)}")
+                        # Save page content for debugging
+                        try:
+                            with open("year_comparison_debug.html", "w", encoding="utf-8") as f:
+                                f.write(page.content())
+                            self.logger.info("Saved page content to year_comparison_debug.html for debugging")
+                        except Exception:
+                            pass
 
                 # Get page content after form submission
                 content = page.content()
                 browser.close()
                 return content
+
         except Exception as e:
             self.logger.error(f"Error fetching year comparison data with Playwright: {str(e)}")
             return None
