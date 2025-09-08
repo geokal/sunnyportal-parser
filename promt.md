@@ -196,3 +196,144 @@ yportal-parser\sunnyportal_parser\parse_table.py)
      - HTML Content: 21181 characters
      - Data Table: Complete with 0 rows
 ```
+
+
+```
+ uv run python main.py
+🎯 DEMO: SunnyPortal Year Comparison API
+==================================================
+🔐 Step 1: Authentication
+2025-09-08 12:48:27,472 - SunnyPortalAPI - INFO - Loaded 12 cookies from cookies.json
+2025-09-08 12:48:28,280 - SunnyPortalAPI - INFO - Logged in using existing cookies
+✅ Login successful
+
+📋 Step 2: Plant List Verification
+2025-09-08 12:48:28,545 - SunnyPortalAPI - INFO - Successfully fetched plant list from API
+2025-09-08 12:48:28,545 - SunnyPortalAPI - INFO - Successfully retrieved plant list from API after login.
+✅ Target plant found: 1..T MECASOLAR 2AXIS DEXAMENI
+   Plant ID: 4cbc0e79-03ee-4e08-ad1c-c82e07128c00
+   Power: 80.00
+
+📊 Step 3: TOTAL Yield Extraction
+   Calling: api.get_year_comparison_data('4cbc0e79-03ee-4e08-ad1c-c82e07128c00', data_type='total')      
+2025-09-08 12:48:28,714 - SunnyPortalAPI - INFO - 🔐 Establishing full browser authentication session...
+2025-09-08 12:48:30,845 - SunnyPortalAPI - INFO - ✅ Loaded cookies from cookies_auth.json
+2025-09-08 12:48:39,228 - SunnyPortalAPI - INFO - ✅ Found YearComparison content in browser
+2025-09-08 12:48:39,228 - SunnyPortalAPI - INFO - Saved browser content to browser_year_comparison_content.html
+2025-09-08 12:48:39,817 - SunnyPortalAPI - INFO - Saved 14 cookies to cookies_auth.json
+2025-09-08 12:48:39,817 - SunnyPortalAPI - INFO - ✅ Browser authentication session established successfully
+2025-09-08 12:48:39,871 - SunnyPortalAPI - INFO - 🔄 Method 1: Trying HTTP-based extraction...
+2025-09-08 12:48:39,871 - SunnyPortalAPI - INFO - Fetching via HTTP for plant: 4cbc0e79-03ee-4e08-ad1c-c82e07128c00
+2025-09-08 12:48:40,019 - SunnyPortalAPI - INFO - 🔄 Method 2: Trying browser extraction...
+2025-09-08 12:48:40,019 - SunnyPortalAPI - INFO - 🔍 Getting YearComparison data from browser for plant: 4cbc0e79-03ee-4e08-ad1c-c82e07128c00
+2025-09-08 12:48:42,661 - SunnyPortalAPI - INFO - ✅ Loaded cookies from cookies_auth.json
+2025-09-08 12:48:48,479 - SunnyPortalAPI - INFO - ✅ Browser authentication confirmed
+2025-09-08 12:48:51,945 - SunnyPortalAPI - INFO - ✅ Using Total Yield data
+2025-09-08 12:49:01,968 - SunnyPortalAPI - WARNING - Could not find expected table element
+2025-09-08 12:49:02,540 - SunnyPortalAPI - INFO - ✅ Successfully extracted YearComparison data from browser!
+2025-09-08 12:49:02,540 - SunnyPortalAPI - INFO - Found 6 data indicators: Total yield [MWh], Specific PV System Yield, <table
+2025-09-08 12:49:02,540 - SunnyPortalAPI - INFO - Saved data to browser_year_comparison_4cbc0e79-03ee-4e08-ad1c-c82e07128c00_total.html        
+2025-09-08 12:49:02,594 - SunnyPortalAPI - INFO - 🔍 Parsing DataTableComparison table from browser content...
+2025-09-08 12:49:02,600 - SunnyPortalTableParser - INFO - 🔍 Parsing YearComparison table for data type: total
+2025-09-08 12:49:02,668 - SunnyPortalTableParser - INFO - 📊 Parsed 16 years of total data
+2025-09-08 12:49:02,668 - SunnyPortalTableParser - WARNING - ⚠️ Could not extract grand total value
+2025-09-08 12:49:02,668 - SunnyPortalTableParser - INFO - ✅ Successfully parsed YearComparison table
+2025-09-08 12:49:02,668 - SunnyPortalTableParser - INFO - 📊 Data type: TOTAL
+2025-09-08 12:49:02,668 - SunnyPortalTableParser - INFO - 📋 Headers: 14
+2025-09-08 12:49:02,668 - SunnyPortalTableParser - INFO - 📄 Rows: 19
+2025-09-08 12:49:02,684 - SunnyPortalTableParser - INFO - 💎 Grand Total: None MWh
+2025-09-08 12:49:02,691 - SunnyPortalAPI - INFO - ✅ Table parsing successful!
+2025-09-08 12:49:02,703 - SunnyPortalAPI - INFO - 💾 Saved structured data to year_comparison_total_4cbc0e79-03ee-4e08-ad1c-c82e07128c00_1757324942.csv
+2025-09-08 12:49:02,704 - SunnyPortalAPI - INFO - 📊 Shape: (16, 13), Years: 16, Months: 13
+
+=== SunnyPortal YearComparison Data ===
+Data Type: Total
+Extraction Time: 2025-09-08 12:49:02.685371
+Unit: MWh
+Grand Total: None
+Years with Data: ['2010', '2011', '2012', '2013', '2014', '2015', '2016', '2017', '2018', '2019', '2020', '2021', '2022', '2023', '2024', '2025']
+Headers: ['', 'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December', 'Total']
+Data Rows: 19
+
+First few parsed years:
+  2010: 5.71 MWh
+  2011: 167.6 MWh
+  2012: 172.61 MWh
+==================================================
+✅ TOTAL data retrieved successfully!
+   Content type: Structured YearComparisonData
+   Data type: TOTAL
+   Years of data: 16
+   Unit: MWh
+   Grand Total: None
+   Headers: 14
+   💾 Saved to: api_demo_total_4cbc0e79-03ee-4e08-ad1c-c82e07128c00_parsed.txt
+
+📊 Step 4: SPECIFIC Yield Extraction
+   Calling: api.get_year_comparison_data('4cbc0e79-03ee-4e08-ad1c-c82e07128c00', data_type='specific')
+2025-09-08 12:49:02,776 - SunnyPortalAPI - INFO - 🔐 Establishing full browser authentication session...
+2025-09-08 12:49:05,274 - SunnyPortalAPI - INFO - ✅ Loaded cookies from cookies_auth.json
+2025-09-08 12:49:15,098 - SunnyPortalAPI - INFO - ✅ Found YearComparison content in browser
+2025-09-08 12:49:15,098 - SunnyPortalAPI - INFO - Saved browser content to browser_year_comparison_content.html
+2025-09-08 12:49:15,623 - SunnyPortalAPI - INFO - Saved 14 cookies to cookies_auth.json
+2025-09-08 12:49:15,623 - SunnyPortalAPI - INFO - ✅ Browser authentication session established successfully
+2025-09-08 12:49:15,668 - SunnyPortalAPI - INFO - 🔄 Method 1: Trying HTTP-based extraction...
+2025-09-08 12:49:15,669 - SunnyPortalAPI - INFO - Fetching via HTTP for plant: 4cbc0e79-03ee-4e08-ad1c-c82e07128c00
+2025-09-08 12:49:15,832 - SunnyPortalAPI - INFO - 🔄 Method 2: Trying browser extraction...
+2025-09-08 12:49:15,832 - SunnyPortalAPI - INFO - 🔍 Getting YearComparison data from browser for plant: 4cbc0e79-03ee-4e08-ad1c-c82e07128c00
+2025-09-08 12:49:18,381 - SunnyPortalAPI - INFO - ✅ Loaded cookies from cookies_auth.json
+2025-09-08 12:49:22,610 - SunnyPortalAPI - INFO - ✅ Browser authentication confirmed
+2025-09-08 12:49:27,442 - SunnyPortalAPI - INFO - ✅ Switched to Specific Yield data
+2025-09-08 12:49:37,458 - SunnyPortalAPI - WARNING - Could not find expected table element
+2025-09-08 12:49:37,964 - SunnyPortalAPI - INFO - ✅ Successfully extracted YearComparison data from browser!
+2025-09-08 12:49:37,964 - SunnyPortalAPI - INFO - Found 5 data indicators: Specific PV System Yield, <table, <tr>
+2025-09-08 12:49:37,964 - SunnyPortalAPI - INFO - Saved data to browser_year_comparison_4cbc0e79-03ee-4e08-ad1c-c82e07128c00_specific.html     
+2025-09-08 12:49:38,015 - SunnyPortalAPI - INFO - 🔍 Parsing DataTableComparison table from browser content...
+2025-09-08 12:49:38,015 - SunnyPortalTableParser - INFO - 🔍 Parsing YearComparison table for data type: specific
+2025-09-08 12:49:38,108 - SunnyPortalTableParser - INFO - 📊 Parsed 16 years of specific data
+2025-09-08 12:49:38,113 - SunnyPortalTableParser - WARNING - ⚠️ Could not extract grand total value
+2025-09-08 12:49:38,114 - SunnyPortalTableParser - INFO - ✅ Successfully parsed YearComparison table
+2025-09-08 12:49:38,114 - SunnyPortalTableParser - INFO - 📊 Data type: SPECIFIC
+2025-09-08 12:49:38,115 - SunnyPortalTableParser - INFO - 📋 Headers: 14
+2025-09-08 12:49:38,115 - SunnyPortalTableParser - INFO - 📄 Rows: 19
+2025-09-08 12:49:38,115 - SunnyPortalTableParser - INFO - 💎 Grand Total: None kWh
+2025-09-08 12:49:38,120 - SunnyPortalAPI - INFO - ✅ Table parsing successful!
+2025-09-08 12:49:38,125 - SunnyPortalAPI - INFO - 💾 Saved structured data to year_comparison_specific_4cbc0e79-03ee-4e08-ad1c-c82e07128c00_1757324978.csv
+2025-09-08 12:49:38,126 - SunnyPortalAPI - INFO - 📊 Shape: (16, 13), Years: 16, Months: 13
+
+=== SunnyPortal YearComparison Data ===
+Data Type: Specific
+Extraction Time: 2025-09-08 12:49:38.116426
+Unit: kWh
+Grand Total: None
+Years with Data: ['2010', '2011', '2012', '2013', '2014', '2015', '2016', '2017', '2018', '2019', '2020', '2021', '2022', '2023', '2024', '2025']
+Headers: ['', 'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December', 'Total']
+Data Rows: 19
+
+First few parsed years:
+  2010: 71.41 kWh
+  2011: 2095.03 kWh
+  2012: 2157.64 kWh
+==================================================
+✅ SPECIFIC data retrieved successfully!
+   Content type: Structured YearComparisonData
+   Data type: SPECIFIC
+   Years of data: 16
+   Unit: kWh
+   Grand Total: None
+   Headers: 14
+   💾 Saved to: api_demo_specific_4cbc0e79-03ee-4e08-ad1c-c82e07128c00_parsed.txt
+
+🎉 API DEMO SUMMARY
+==============================
+Plant ID: 4cbc0e79-03ee-4e08-ad1c-c82e07128c00
+Plant Name: 1..T MECASOLAR 2AXIS DEXAMENI
+
+Results:
+  TOTAL yield: ✅ Success
+  SPECIFIC yield: ✅ Success
+
+🎯 HTTP-BASED API REFACTORING SUCCESSFUL!
+Both data types extracted successfully using direct HTTP requests.
+This demonstrates the new approach works for the target plant.
+```

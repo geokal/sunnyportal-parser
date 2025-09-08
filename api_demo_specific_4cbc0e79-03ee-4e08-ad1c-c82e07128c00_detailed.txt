@@ -1,0 +1,274 @@
+=====================================
+SUNNYPORTAL YEAR COMPARISON DATA - SPECIFIC YIELD
+=====================================
+
+Plant ID: 4cbc0e79-03ee-4e08-ad1c-c82e07128c00
+Data Type: specific
+Extraction Time: 2025-09-08 12:49:38.116426
+Unit: kWh
+Grand Total: None
+
+DETAILED MONTHLY/YEARLY DATA:
+==================================================
+
+YEAR 2010:
+----------
+Jan        :        N/A
+Feb        :        N/A
+Mar        :        N/A
+Apr        :        N/A
+May        :        N/A
+Jun        :        N/A
+Jul        :        N/A
+Aug        :        N/A
+Sep        :        N/A
+Oct        :        N/A
+Nov        :        N/A
+Dec        :      71.41 kWh
+ANNUAL     :      71.41 kWh
+
+YEAR 2011:
+----------
+Jan        :      77.23 kWh
+Feb        :      94.99 kWh
+Mar        :     152.25 kWh
+Apr        :     168.10 kWh
+May        :     198.22 kWh
+Jun        :     263.75 kWh
+Jul        :     295.74 kWh
+Aug        :     227.92 kWh
+Sep        :     227.07 kWh
+Oct        :     156.15 kWh
+Nov        :     108.45 kWh
+Dec        :     125.16 kWh
+ANNUAL     :    2095.03 kWh
+
+YEAR 2012:
+----------
+Jan        :      85.00 kWh
+Feb        :      94.31 kWh
+Mar        :     179.69 kWh
+Apr        :     224.88 kWh
+May        :     249.42 kWh
+Jun        :     286.67 kWh
+Jul        :     294.18 kWh
+Aug        :     279.75 kWh
+Sep        :     192.83 kWh
+Oct        :     146.45 kWh
+Nov        :      72.46 kWh
+Dec        :      52.00 kWh
+ANNUAL     :    2157.64 kWh
+
+YEAR 2013:
+----------
+Jan        :      47.53 kWh
+Feb        :      56.60 kWh
+Mar        :     126.85 kWh
+Apr        :     151.62 kWh
+May        :     208.39 kWh
+Jun        :     230.13 kWh
+Jul        :     167.96 kWh
+Aug        :     255.58 kWh
+Sep        :     185.07 kWh
+Oct        :     166.73 kWh
+Nov        :      99.27 kWh
+Dec        :      73.86 kWh
+ANNUAL     :    1769.59 kWh
+
+YEAR 2014:
+----------
+Jan        :      94.71 kWh
+Feb        :     109.52 kWh
+Mar        :     144.67 kWh
+Apr        :     173.83 kWh
+May        :     207.45 kWh
+Jun        :     234.99 kWh
+Jul        :     220.94 kWh
+Aug        :     209.84 kWh
+Sep        :     158.71 kWh
+Oct        :     117.30 kWh
+Nov        :      73.76 kWh
+Dec        :     102.21 kWh
+ANNUAL     :    1847.91 kWh
+
+YEAR 2015:
+----------
+Jan        :      85.79 kWh
+Feb        :      81.39 kWh
+Mar        :     128.60 kWh
+Apr        :     200.65 kWh
+May        :     239.71 kWh
+Jun        :     219.34 kWh
+Jul        :     265.37 kWh
+Aug        :     244.28 kWh
+Sep        :     195.32 kWh
+Oct        :     146.76 kWh
+Nov        :     150.41 kWh
+Dec        :     108.14 kWh
+ANNUAL     :    2065.76 kWh
+
+YEAR 2016:
+----------
+Jan        :      91.34 kWh
+Feb        :     141.38 kWh
+Mar        :     172.34 kWh
+Apr        :     225.90 kWh
+May        :     209.59 kWh
+Jun        :     239.95 kWh
+Jul        :     208.49 kWh
+Aug        :     193.23 kWh
+Sep        :     180.50 kWh
+Oct        :     159.65 kWh
+Nov        :     125.75 kWh
+Dec        :      91.51 kWh
+ANNUAL     :    2039.62 kWh
+
+YEAR 2017:
+----------
+Jan        :      98.24 kWh
+Feb        :     120.42 kWh
+Mar        :     156.87 kWh
+Apr        :     207.89 kWh
+May        :     218.67 kWh
+Jun        :     255.40 kWh
+Jul        :     238.27 kWh
+Aug        :     221.12 kWh
+Sep        :     217.25 kWh
+Oct        :     153.67 kWh
+Nov        :     136.46 kWh
+Dec        :     101.38 kWh
+ANNUAL     :    2125.64 kWh
+
+YEAR 2018:
+----------
+Jan        :      93.34 kWh
+Feb        :      65.88 kWh
+Mar        :     116.32 kWh
+Apr        :     156.31 kWh
+May        :     193.35 kWh
+Jun        :     221.37 kWh
+Jul        :     245.93 kWh
+Aug        :     246.21 kWh
+Sep        :     211.05 kWh
+Oct        :     168.18 kWh
+Nov        :     115.05 kWh
+Dec        :      72.13 kWh
+ANNUAL     :    1905.12 kWh
+
+YEAR 2019:
+----------
+Jan        :      91.81 kWh
+Feb        :      67.56 kWh
+Mar        :     162.28 kWh
+Apr        :     168.49 kWh
+May        :     224.57 kWh
+Jun        :     234.86 kWh
+Jul        :     238.55 kWh
+Aug        :     237.48 kWh
+Sep        :     201.26 kWh
+Oct        :     176.50 kWh
+Nov        :     121.21 kWh
+Dec        :     113.29 kWh
+ANNUAL     :    2037.86 kWh
+
+YEAR 2020:
+----------
+Jan        :      68.46 kWh
+Feb        :      79.57 kWh
+Mar        :     127.92 kWh
+Apr        :     165.93 kWh
+May        :     199.42 kWh
+Jun        :     225.61 kWh
+Jul        :     223.70 kWh
+Aug        :     214.82 kWh
+Sep        :     167.46 kWh
+Oct        :     152.99 kWh
+Nov        :      93.72 kWh
+Dec        :      96.93 kWh
+ANNUAL     :    1816.51 kWh
+
+YEAR 2021:
+----------
+Jan        :      99.38 kWh
+Feb        :     106.44 kWh
+Mar        :      65.98 kWh
+Apr        :     101.39 kWh
+May        :     224.28 kWh
+Jun        :     239.70 kWh
+Jul        :     216.36 kWh
+Aug        :     225.65 kWh
+Sep        :     174.09 kWh
+Oct        :     134.51 kWh
+Nov        :     106.63 kWh
+Dec        :      83.54 kWh
+ANNUAL     :    1777.95 kWh
+
+YEAR 2022:
+----------
+Jan        :      64.29 kWh
+Feb        :      81.09 kWh
+Mar        :      99.33 kWh
+Apr        :     179.59 kWh
+May        :     199.58 kWh
+Jun        :     192.56 kWh
+Jul        :     222.81 kWh
+Aug        :     205.01 kWh
+Sep        :     175.31 kWh
+Oct        :     127.40 kWh
+Nov        :      99.33 kWh
+Dec        :      68.86 kWh
+ANNUAL     :    1715.13 kWh
+
+YEAR 2023:
+----------
+Jan        :     104.23 kWh
+Feb        :     107.49 kWh
+Mar        :     153.57 kWh
+Apr        :     163.52 kWh
+May        :     126.56 kWh
+Jun        :     224.29 kWh
+Jul        :     264.99 kWh
+Aug        :     247.70 kWh
+Sep        :     199.67 kWh
+Oct        :     177.61 kWh
+Nov        :     128.60 kWh
+Dec        :     113.88 kWh
+ANNUAL     :    2012.12 kWh
+
+YEAR 2024:
+----------
+Jan        :      89.69 kWh
+Feb        :     107.07 kWh
+Mar        :     147.11 kWh
+Apr        :     209.02 kWh
+May        :     207.28 kWh
+Jun        :     257.77 kWh
+Jul        :     267.69 kWh
+Aug        :     238.97 kWh
+Sep        :     195.70 kWh
+Oct        :     196.53 kWh
+Nov        :     145.79 kWh
+Dec        :      51.77 kWh
+ANNUAL     :    2114.37 kWh
+
+YEAR 2025:
+----------
+Jan        :      81.45 kWh
+Feb        :      78.47 kWh
+Mar        :     156.13 kWh
+Apr        :     158.93 kWh
+May        :     184.83 kWh
+Jun        :     235.87 kWh
+Jul        :     246.81 kWh
+Aug        :     224.31 kWh
+Sep        :      48.73 kWh
+Oct        :        N/A
+Nov        :        N/A
+Dec        :        N/A
+ANNUAL     :    1415.52 kWh
+
+TABLE SUMMARY:
+Total Years: 16
+Years Range: 2010 - 2025
+Headers Count: 14
+Headers: , January, February, March, April, May, June, July, August, September, October, November, December, Total

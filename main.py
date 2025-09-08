@@ -1,7 +1,7 @@
 import os
 import pandas as pd
 from sunnyportal_parser.api import SunnyPortalAPI
-from sunnyportal_parser.year_comparison_parser import SunnyPortalYearComparisonParser
+from sunnyportal_parser.parse_table import SunnyPortalTableParser, YearComparisonData
 
 def main():
     # User credentials - replace with actual username and password
@@ -41,48 +41,33 @@ def main():
         # Test both data types: Total yield and Specific yield
         data_types = ['total', 'specific']
 
+        # Test both data types: Total yield and Specific yield, using new enhanced API
+        print(f"\n  🔄 Using Enhanced API with Automatic Parsing and CSV Export...")
+
         for data_type in data_types:
-            print(f"\n  📊 Fetching {data_type.replace('_', ' ').title()} data using clean navigation...")
-            html_content = api.get_year_comparison_data(plant_id, data_type=data_type)
+            print(f"\n    📊 Testing {data_type.replace('_', ' ').title()} yield data...")
+            print(f"       Calling: api.get_year_comparison_data('{plant_id}', data_type='{data_type}', parse_table=True, save_csv=True)")
 
-            if html_content:
-                print(f"  ✓ {data_type.replace('_', ' ').title()} data retrieved successfully! ({len(html_content)} chars)")
-                print(f"  📊 Now processing {data_type} data...")
+            # Use the enhanced API with automatic parsing
+            result = api.get_year_comparison_data(plant_id, data_type=data_type, parse_table=True, save_csv=True)
 
-                # Process the data
-                try:
-                    from sunnyportal_parser.parse_table import parse_solar_data_table
+            if result and isinstance(result, YearComparisonData):
+                print(f"    ✅ {data_type.replace('_', ' ').title()} data processing complete!")
+                print(f"       Data Type: {result.data_type}")
+                print(f"       Years Parsed: {len(result.parsed_data)} years")
+                print(f"       Unit: {result.unit}")
+                print(f"       Grand Total: {result.grand_total}")
+                print(f"       CSV automatically exported ✓")
 
-                    # Save the HTML for debugging
-                    debug_file = f"year_comparison_content_{plant_name}_{data_type}.html"
-                    with open(debug_file, 'w', encoding='utf-8') as f:
-                        f.write(html_content)
-                    print(f"  💾 Saved HTML content to {debug_file} for debugging")
+                # Show some data sample
+                if result.parsed_data:
+                    first_year = list(result.parsed_data.keys())[0]
+                    first_data = result.parsed_data[first_year]
+                    total_value = first_data.get(13, 'N/A')  # Annual total
+                    print(f"       Sample Data: {first_year} = {total_value} {result.unit}")
 
-                    # Parse using the dedicated table parser
-                    parsed_data = parse_solar_data_table(html_content)
-
-                    if parsed_data and 'data' in parsed_data:
-                        df = pd.DataFrame(parsed_data['data'])
-                        if not df.empty:
-                            csv_path = os.path.join(export_dir, f"{plant_name}_{plant_id}_year_comparison_{data_type}.csv")
-                            df.to_csv(csv_path, index=False)
-                            print(f"  ✅ {data_type.replace('_', ' ').title()} data exported to {csv_path}")
-                            print(f"  📈 Loaded data for {len(df)} years/rows")
-                            print(f"  📅 Columns: {', '.join(df.columns.tolist())}")
-                        else:
-                            print(f"  ❌ No data rows found in {data_type} parsed content")
-                    else:
-                        print(f"  ❌ Failed to parse {data_type} data from table")
-
-                except ImportError as imp_e:
-                    print(f"  ⚠️  Could not import parse_table: {str(imp_e)}")
-                    print(f"  💾 Raw HTML saved to year_comparison_content_{plant_name}_{data_type}.html")
-                except Exception as parse_e:
-                    print(f"  ❌ Error parsing {data_type} data: {str(parse_e)}")
-                    print(f"  💾 Raw HTML saved to year_comparison_content_{plant_name}_{data_type}.html")
             else:
-                print(f"  ❌ No {data_type.replace('_', ' ').title()} data retrieved")
+                print(f"    ❌ {data_type.replace('_', ' ').title()} data processing failed")
 
         # Summary
         html_content = api.get_year_comparison_data(plant_id)  # Default Total yield for summary
@@ -196,20 +181,78 @@ def demo_year_comparison_api():
     html_total = api.get_year_comparison_data(target_plant_id, data_type='total')
     if html_total:
         print("✅ TOTAL data retrieved successfully!")
-        print(f"   Content length: {len(html_total)} characters")
-        if 'DataTableComparison' in html_total:
-            print("✅ Contains data table (DataTableComparison found)")
-            # Extract and show some table data if available
-            if '<tr>' in html_total:
-                tr_count = html_total.count('<tr>')
-                print(f"   Table rows found: {tr_count}")
-        else:
-            print("⚠️  DataTableComparison not found - may need proper authentication")
 
-        # Save to file for analysis
-        output_file = f"api_demo_total_{target_plant_id}.html"
-        with open(output_file, 'w', encoding='utf-8') as f:
-            f.write(html_total)
+        # Handle both YearComparisonData objects and raw HTML
+        if isinstance(html_total, YearComparisonData):
+            print(f"   Content type: Structured YearComparisonData")
+            print(f"   Data type: {html_total.data_type.upper()}")
+            print(f"   Years of data: {len(html_total.parsed_data)}")
+            print(f"   Unit: {html_total.unit}")
+            print(f"   Grand Total: {html_total.grand_total}")
+            print(f"   Headers: {len(html_total.headers)}")
+
+            # Save complete structured data with all yearly/monthly details
+            output_file = f"api_demo_total_{target_plant_id}_parsed.txt"
+            with open(output_file, 'w', encoding='utf-8') as f:
+                f.write(f"=====================================\n")
+                f.write(f"SUNNYPORTAL YEAR COMPARISON DATA\n")
+                f.write(f"=====================================\n\n")
+                f.write(f"Plant ID: {target_plant_id}\n")
+                f.write(f"Data Type: {html_total.data_type}\n")
+                f.write(f"Extraction Time: {html_total.extraction_timestamp}\n")
+                f.write(f"Unit: {html_total.unit}\n")
+                f.write(f"Grand Total: {html_total.grand_total}\n\n")
+
+                f.write(f"DETAILED MONTHLY/YEARLY DATA:\n")
+                f.write(f"=" * 50 + "\n\n")
+
+                # Sort years for better display
+                for year in sorted(html_total.parsed_data.keys(), key=int):
+                    year_data = html_total.parsed_data[year]
+                    f.write(f"YEAR {year}:\n")
+                    f.write("-" * 10 + "\n")
+
+                    # Monthly data (Jan-Dec)
+                    months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+                            'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+
+                    for i, month_name in enumerate(months, 1):
+                        value = year_data.get(i, None)
+                        if value is not None:
+                            f.write(f"{month_name:11}: {value:10.2f} {html_total.unit}\n")
+                        else:
+                            f.write(f"{month_name:11}: {'N/A':>10}\n")
+
+                    # Annual total (usually 13th column)
+                    annual_total = year_data.get(13, None)
+                    if annual_total is not None:
+                        f.write(f"{'ANNUAL':11}: {annual_total:10.2f} {html_total.unit}\n")
+                    else:
+                        f.write(f"{'ANNUAL':11}: {'N/A':>10}\n")
+                    f.write("\n")
+
+                f.write(f"TABLE SUMMARY:\n")
+                f.write(f"Total Years: {len(html_total.parsed_data)}\n")
+                f.write(f"Years Range: {min(html_total.parsed_data.keys())} - {max(html_total.parsed_data.keys())}\n")
+                f.write(f"Headers Count: {len(html_total.headers)}\n")
+                if html_total.headers:
+                    f.write(f"Headers: {', '.join(html_total.headers)}\n")
+        else:
+            print(f"   Content length: {len(html_total)} characters")
+            if 'DataTableComparison' in html_total:
+                print("✅ Contains data table (DataTableComparison found)")
+                # Extract and show some table data if available
+                if '<tr>' in html_total:
+                    tr_count = html_total.count('<tr>')
+                    print(f"   Table rows found: {tr_count}")
+            else:
+                print("⚠️  DataTableComparison not found - may need proper authentication")
+
+            # Save to file for analysis
+            output_file = f"api_demo_total_{target_plant_id}.html"
+            with open(output_file, 'w', encoding='utf-8') as f:
+                f.write(html_total)
+
         print(f"   💾 Saved to: {output_file}")
     else:
         print("❌ TOTAL yield extraction failed")
@@ -221,19 +264,86 @@ def demo_year_comparison_api():
     html_specific = api.get_year_comparison_data(target_plant_id, data_type='specific')
     if html_specific:
         print("✅ SPECIFIC data retrieved successfully!")
-        print(f"   Content length: {len(html_specific)} characters")
-        if 'DataTableComparison' in html_specific:
-            print("✅ Contains data table (DataTableComparison found)")
-            if '<tr>' in html_specific:
-                tr_count = html_specific.count('<tr>')
-                print(f"   Table rows found: {tr_count}")
-        else:
-            print("⚠️  DataTableComparison not found - may need proper authentication")
 
-        # Save to file for analysis
-        output_file = f"api_demo_specific_{target_plant_id}.html"
-        with open(output_file, 'w', encoding='utf-8') as f:
-            f.write(html_specific)
+        # Handle both YearComparisonData objects and raw HTML
+        if isinstance(html_specific, YearComparisonData):
+            print(f"   Content type: Structured YearComparisonData")
+            print(f"   Data type: {html_specific.data_type.upper()}")
+            print(f"   Years of data: {len(html_specific.parsed_data)}")
+            print(f"   Unit: {html_specific.unit}")
+            print(f"   Grand Total: {html_specific.grand_total}")
+            print(f"   Headers: {len(html_specific.headers)}")
+
+            # Save complete structured data info to a more comprehensive file
+            output_file_comprehensive = f"api_demo_specific_{target_plant_id}_detailed.txt"
+            with open(output_file_comprehensive, 'w', encoding='utf-8') as f:
+                f.write(f"=====================================\n")
+                f.write(f"SUNNYPORTAL YEAR COMPARISON DATA - SPECIFIC YIELD\n")
+                f.write(f"=====================================\n\n")
+                f.write(f"Plant ID: {target_plant_id}\n")
+                f.write(f"Data Type: {html_specific.data_type}\n")
+                f.write(f"Extraction Time: {html_specific.extraction_timestamp}\n")
+                f.write(f"Unit: {html_specific.unit}\n")
+                f.write(f"Grand Total: {html_specific.grand_total}\n\n")
+
+                f.write(f"DETAILED MONTHLY/YEARLY DATA:\n")
+                f.write(f"=" * 50 + "\n\n")
+
+                # Sort years for better display
+                for year in sorted(html_specific.parsed_data.keys(), key=int):
+                    year_data = html_specific.parsed_data[year]
+                    f.write(f"YEAR {year}:\n")
+                    f.write("-" * 10 + "\n")
+
+                    # Monthly data (Jan-Dec)
+                    months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+                            'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+
+                    for i, month_name in enumerate(months, 1):
+                        value = year_data.get(i, None)
+                        if value is not None:
+                            f.write(f"{month_name:11}: {value:10.2f} {html_specific.unit}\n")
+                        else:
+                            f.write(f"{month_name:11}: {'N/A':>10}\n")
+
+                    # Annual total (usually 13th column)
+                    annual_total = year_data.get(13, None)
+                    if annual_total is not None:
+                        f.write(f"{'ANNUAL':11}: {annual_total:10.2f} {html_specific.unit}\n")
+                    else:
+                        f.write(f"{'ANNUAL':11}: {'N/A':>10}\n")
+                    f.write("\n")
+
+                f.write(f"TABLE SUMMARY:\n")
+                f.write(f"Total Years: {len(html_specific.parsed_data)}\n")
+                f.write(f"Years Range: {min(html_specific.parsed_data.keys())} - {max(html_specific.parsed_data.keys())}\n")
+                f.write(f"Headers Count: {len(html_specific.headers)}\n")
+                if html_specific.headers:
+                    f.write(f"Headers: {', '.join(html_specific.headers)}\n")
+
+            # Also save the basic info file for compatibility
+            output_file = f"api_demo_specific_{target_plant_id}_parsed.txt"
+            with open(output_file, 'w', encoding='utf-8') as f:
+                f.write(f"Plant ID: {target_plant_id}\n")
+                f.write(f"Data Type: {html_specific.data_type}\n")
+                f.write(f"Years: {html_specific.parsed_data.keys()}\n")
+                f.write(f"Unit: {html_specific.unit}\n")
+                f.write(f"Grand Total: {html_specific.grand_total}\n")
+        else:
+            print(f"   Content length: {len(html_specific)} characters")
+            if 'DataTableComparison' in html_specific:
+                print("✅ Contains data table (DataTableComparison found)")
+                if '<tr>' in html_specific:
+                    tr_count = html_specific.count('<tr>')
+                    print(f"   Table rows found: {tr_count}")
+            else:
+                print("⚠️  DataTableComparison not found - may need proper authentication")
+
+            # Save to file for analysis
+            output_file = f"api_demo_specific_{target_plant_id}.html"
+            with open(output_file, 'w', encoding='utf-8') as f:
+                f.write(html_specific)
+
         print(f"   💾 Saved to: {output_file}")
     else:
         print("❌ SPECIFIC yield extraction failed")

@@ -11,6 +11,7 @@ from http.cookiejar import Cookie
 
 from .year_comparison_parser import SunnyPortalYearComparisonParser
 from .analysis_tool_parser import SunnyPortalAnalysisToolParser
+from .parse_table import SunnyPortalTableParser, YearComparisonData
 
 class SunnyPortalAPI:
     def __init__(self, username, password):
@@ -236,12 +237,12 @@ class SunnyPortalAPI:
     # ------------------------------
     def interactive_login(self, cookies_path="cookies.json", headless=False, timeout_seconds=600) -> bool:
         """Interactive login with extended timeout to ensure user has enough time to complete authentication.
-        
+
         Args:
             cookies_path: Path to save cookies after successful login
             headless: Whether to run browser in headless mode
             timeout_seconds: Maximum time to wait for login (increased from 300 to 600 seconds)
-            
+
         Returns:
             bool: True if login was successful, False otherwise
         """
@@ -256,13 +257,55 @@ class SunnyPortalAPI:
                 browser = p.chromium.launch(headless=headless)
                 context = browser.new_context()
                 page = context.new_page()
-                page.goto(f"{self.base_url}/Templates/Start.aspx")
-                # Click the SMA ID Login button if present to trigger Keycloak
-                try:
-                    page.wait_for_selector('#ctl00_ContentPlaceHolder1_Logincontrol1_SmaIdLoginButton', timeout=5000)
-                    page.click('#ctl00_ContentPlaceHolder1_Logincontrol1_SmaIdLoginButton')
-                except Exception:
-                    pass
+
+                # Check URL parameters for silent login redirect
+                current_url = page.goto(f"{self.base_url}/Templates/Start.aspx")
+                self.logger.info(f"Start page URL: {current_url.url}")
+
+                # Handle silent login redirect URLs
+                if "SilentLogin=true" in current_url.url or "error=login_required" in current_url.url:
+                    self.logger.info("🔄 Detected silent login redirect - using JavaScript postback to reach auth page")
+
+                    # Wait for the login button to be ready
+                    try:
+                        page.wait_for_selector('#ctl00_ContentPlaceHolder1_Logincontrol1_SmaIdLoginButton', timeout=10000)
+                        self.logger.info("Found SMA ID login button")
+
+                        # Execute the exact JavaScript postback as provided
+                        postback_js = """
+                            WebForm_DoPostBackWithOptions(new WebForm_PostBackOptions(
+                                "ctl00$ContentPlaceHolder1$Logincontrol1$SmaIdLoginButton",
+                                "",
+                                true,
+                                "",
+                                "",
+                                false,
+                                true
+                            ))
+                        """
+
+                        self.logger.info("Executing JavaScript postback to reach auth page...")
+                        page.evaluate(postback_js)
+
+                        # Wait for navigation to auth page
+                        page.wait_for_url(lambda url: 'login.sma.energy' in url, timeout=15000)
+                        self.logger.info(f"✅ Successfully navigated to auth page: {page.url}")
+
+                    except Exception as e:
+                        self.logger.warning(f"JavaScript postback failed, trying fallback click: {str(e)}")
+                        try:
+                            page.click('#ctl00_ContentPlaceHolder1_Logincontrol1_SmaIdLoginButton')
+                        except Exception:
+                            pass
+
+                else:
+                    # Original method for normal start page
+                    self.logger.info("Using standard login button detection")
+                    try:
+                        page.wait_for_selector('#ctl00_ContentPlaceHolder1_Logincontrol1_SmaIdLoginButton', timeout=5000)
+                        page.click('#ctl00_ContentPlaceHolder1_Logincontrol1_SmaIdLoginButton')
+                    except Exception:
+                        pass
 
                 # Handle consent manager popup if present
                 try:
@@ -1468,8 +1511,8 @@ class SunnyPortalAPI:
             self.logger.error(f"Browser data extraction failed: {str(e)}")
             return None
 
-    def get_year_comparison_data(self, plant_id, year=None, data_type='total'):
-        """Get year comparison data - tries multiple methods"""
+    def get_year_comparison_data(self, plant_id, year=None, data_type='total', parse_table=True, save_csv=True):
+        """Get year comparison data - tries multiple methods with automatic table parsing"""
         if not plant_id:
             self.logger.error("Plant ID is required")
             return None
@@ -1501,14 +1544,67 @@ class SunnyPortalAPI:
 
                 if found_count >= 3:
                     self.logger.info("✅ HTTP method successful!")
-                    return response.text
+
+                    # Parse the table automatically if requested
+                    if parse_table:
+                        self.logger.info("🔍 Parsing DataTableComparison table...")
+                        parser = SunnyPortalTableParser()
+                        result = parser.parse_year_comparison_table(response.text, data_type, save_debug=True)
+
+                        if result:
+                            self.logger.info("✅ Table parsing successful!")
+
+                            # Convert to DataFrame and save CSV if requested
+                            if save_csv and hasattr(parser, 'convert_to_dataframe'):
+                                df = parser.convert_to_dataframe(result)
+                                if not df.empty:
+                                    csv_filename = f"year_comparison_{data_type}_{plant_id}_{int(result.extraction_timestamp.timestamp())}.csv"
+                                    df.to_csv(csv_filename)
+                                    self.logger.info(f"💾 Saved structured data to {csv_filename}")
+                                    self.logger.info(f"📊 Shape: {df.shape}, Years: {len(df)}, Months: {len(df.columns)}")
+
+                            # Print summary
+                            parser.print_summary(result)
+                            return result
+
+                        else:
+                            self.logger.warning("⚠️ Table parsing failed, returning raw HTML")
+                            return response.text
+                    else:
+                        return response.text
 
         except Exception as e:
             self.logger.debug(f"HTTP method failed: {str(e)}")
 
         # Method 2: Browser extraction (more reliable)
         self.logger.info("🔄 Method 2: Trying browser extraction...")
-        return self.get_year_comparison_data_browser(plant_id, data_type)
+        raw_html = self.get_year_comparison_data_browser(plant_id, data_type)
+
+        # Parse the table automatically if requested
+        if parse_table and raw_html:
+            self.logger.info("🔍 Parsing DataTableComparison table from browser content...")
+            parser = SunnyPortalTableParser()
+            result = parser.parse_year_comparison_table(raw_html, data_type, save_debug=True)
+
+            if result:
+                self.logger.info("✅ Table parsing successful!")
+
+                # Convert to DataFrame and save CSV if requested
+                if save_csv and hasattr(parser, 'convert_to_dataframe'):
+                    df = parser.convert_to_dataframe(result)
+                    if not df.empty:
+                        csv_filename = f"year_comparison_{data_type}_{plant_id}_{int(result.extraction_timestamp.timestamp())}.csv"
+                        df.to_csv(csv_filename)
+                        self.logger.info(f"💾 Saved structured data to {csv_filename}")
+                        self.logger.info(f"📊 Shape: {df.shape}, Years: {len(df)}, Months: {len(df.columns)}")
+
+                # Print summary
+                parser.print_summary(result)
+                return result
+            else:
+                self.logger.warning("⚠️ Table parsing failed, returning raw HTML")
+
+        return raw_html
 
     def get_analysis_tool_data(self, plant_id):
         """Get analysis tool data for a plant"""
