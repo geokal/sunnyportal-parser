@@ -1194,303 +1194,321 @@ class SunnyPortalAPI:
             self.logger.error(f"Error in manual workflow recording: {str(e)}")
             return None
 
-    def get_year_comparison_data(self, plant_id, year=None):
-        """Get year comparison data for a plant using Playwright with proper authentication"""
-        if not plant_id:
-            self.logger.error("Plant ID is required")
-            return None
+    def ensure_browser_auth(self):
+        """Ensure we have a fully authenticated session using browser authentication"""
+        try:
+            from playwright.sync_api import sync_playwright
+        except ImportError:
+            self.logger.error("Playwright not installed. Run: pip install playwright && python -m playwright install")
+            return False
 
-        # Verify plant access before proceeding
-        if not self._verify_plant_access(plant_id):
-            self.logger.warning(f"Continuing with navigation anyway due to verification failure")
+        self.logger.info("🔐 Establishing full browser authentication session...")
 
+        try:
+            with sync_playwright() as p:
+                browser = p.chromium.launch(headless=False)  # Keep visible for authentication
+                context = browser.new_context()
+
+                # Load existing cookies if available (try multiple files)
+                loaded_cookies = False
+                for cookie_file in ["cookies_auth.json", "cookies.json"]:
+                    try:
+                        with open(cookie_file, "r", encoding="utf-8") as f:
+                            cookies = json.load(f)
+                        context.add_cookies(cookies)
+                        self.logger.info(f"✅ Loaded cookies from {cookie_file}")
+                        loaded_cookies = True
+                        break
+                    except Exception as e:
+                        self.logger.debug(f"Could not load {cookie_file}: {str(e)}")
+
+                if not loaded_cookies:
+                    self.logger.warning("No existing cookie files found")
+
+                page = context.new_page()
+
+                # Navigate to start page to establish session
+                page.goto(f"{self.base_url}/Templates/Start.aspx")
+
+                # Check if we need to log in
+                if 'login.sma.energy' in page.url or 'login' in page.url.lower() or 'LoginBtn' in page.content():
+                    self.logger.info("🔑 Need to authenticate - keeping browser open for login...")
+
+                    # Wait for user to complete login
+                    while ('login.sma.energy' in page.url or 'login' in page.url.lower()) and not page.is_closed():
+                        self.logger.info("⏳ Waiting for authentication... (Check browser window)")
+                        page.wait_for_timeout(2000)
+
+                        # Wait for successful navigation to Plants or Dashboard
+                        if "/Plants" in page.url or "/Dashboard" in page.url:
+                            self.logger.info("✅ Authentication successful!")
+                            break
+
+                        # Give user time to complete login process
+                        try:
+                            page.wait_for_url(lambda url: "/Plants" in url or "/Dashboard" in url, timeout=1000)
+                            break
+                        except Exception:
+                            continue
+
+                # Navigate to Plants page to establish ASP.NET context
+                page.goto(f"{self.base_url}/Plants")
+                page.wait_for_load_state('networkidle', timeout=10000)
+
+                # Navigate to the specific plant's YearComparison page to establish session
+                target_plant_id = "4cbc0e79-03ee-4e08-ad1c-c82e07128c00"  # Your test plant
+                year_comparison_url = f"{self.base_url}/FixedPages/YearComparison.aspx"
+                page.goto(year_comparison_url, timeout=30000)
+
+                # Set the plantOID cookie for this session (exactly like your manual workflow)
+                page.context.add_cookies([{
+                    'name': 'plantOid',
+                    'value': target_plant_id,
+                    'domain': '.sunnyportal.com',
+                    'path': '/'
+                }])
+
+                # Wait for page to load completely
+                page.wait_for_load_state('networkidle', timeout=15000)
+
+                # Perform a reload to apply the plant context (similar to manual workflow)
+                page.reload()
+                page.wait_for_load_state('networkidle', timeout=15000)
+
+                # Try to extract some actual data to verify authentication works
+                try:
+                    page_content = page.content()
+                    if 'DataTableComparison' in page_content or 'YearComparison' in page_content:
+                        self.logger.info("✅ Found YearComparison content in browser")
+                    else:
+                        self.logger.warning("⚠️  YearComparison page loaded but data not visible")
+
+                    # Save a sample of the browser content for debugging
+                    with open("browser_year_comparison_content.html", "w", encoding="utf-8") as f:
+                        f.write(page_content[:5000])  # Save first 5000 chars
+                    self.logger.info("Saved browser content to browser_year_comparison_content.html")
+
+                except Exception as e:
+                    self.logger.warning(f"Could not verify browser content: {str(e)}")
+
+                # Save the fully authenticated cookies
+                full_cookies = context.cookies()
+                with open("cookies_auth.json", "w", encoding="utf-8") as f:
+                    json.dump(full_cookies, f)
+
+                # Close browser
+                browser.close()
+
+                # Load these authenticated cookies into our requests session
+                self.session.cookies.clear()
+                for c in full_cookies:
+                    domain = c.get('domain', 'www.sunnyportal.com')
+                    if 'sunnyportal.com' in domain or 'sma.energy' in domain:
+                        public_cookie = Cookie(
+                            version=0,
+                            name=c.get('name', ''),
+                            value=c.get('value', ''),
+                            port=None,
+                            port_specified=False,
+                            domain=domain,
+                            domain_specified=True,
+                            domain_initial_dot=domain.startswith('.'),
+                            path=c.get('path', '/'),
+                            path_specified=True,
+                            secure=c.get('secure', True),
+                            expires=c.get('expires', None),
+                            discard=False,
+                            comment=None,
+                            comment_url=None,
+                            rest={}
+                        )
+                        self.session.cookies.set_cookie(public_cookie)
+
+                self.save_cookies("cookies_auth.json")
+                self.logger.info("✅ Browser authentication session established successfully")
+                return True
+
+        except Exception as e:
+            self.logger.error(f"Browser authentication failed: {str(e)}")
+            return False
+
+    def get_year_comparison_data_browser(self, plant_id, data_type='total'):
+        """Get year comparison data directly from authenticated browser session"""
         try:
             from playwright.sync_api import sync_playwright
         except ImportError:
             self.logger.error("Playwright not installed. Run: pip install playwright && python -m playwright install")
             return None
 
+        self.logger.info(f"🔍 Getting YearComparison data from browser for plant: {plant_id}")
+
         try:
             with sync_playwright() as p:
-                browser = p.chromium.launch(headless=True)
+                browser = p.chromium.launch(headless=False)  # Keep visible for debugging
                 context = browser.new_context()
 
-                # Load cookies from requests session into Playwright context
-                cookies = []
-                for c in self.session.cookies:
-                    # Convert cookiejar.Cookie to dict format expected by Playwright
-                    cookie_dict = {
-                        'name': c.name,
-                        'value': c.value,
-                        'domain': '.sunnyportal.com',  # Force correct domain for Playwright
-                        'path': c.path or '/',
-                        'secure': c.secure,
-                        'sameSite': 'Lax'
-                    }
-                    # Handle expires attribute
+                # Load existing authenticated cookies
+                loaded_cookies = False
+                for cookie_file in ["cookies_auth.json", "cookies.json"]:
                     try:
-                        if c.expires:
-                            cookie_dict['expires'] = c.expires
-                    except AttributeError:
-                        pass
+                        with open(cookie_file, "r", encoding="utf-8") as f:
+                            cookies = json.load(f)
+                        context.add_cookies(cookies)
+                        self.logger.info(f"✅ Loaded cookies from {cookie_file}")
+                        loaded_cookies = True
+                        break
+                    except Exception as e:
+                        self.logger.debug(f"Could not load {cookie_file}: {str(e)}")
 
-                    # Handle httpOnly attribute carefully
-                    try:
-                        cookie_dict['httpOnly'] = c.httpOnly
-                    except AttributeError:
-                        cookie_dict['httpOnly'] = False
-
-                    cookies.append(cookie_dict)
-                    self.logger.debug(f"Transferring cookie: {c.name}={c.value[:20]}{'...' if len(c.value) > 20 else ''}")
-
-                context.add_cookies(cookies)
-                self.logger.info(f"✓ Loaded {len(cookies)} cookies into Playwright context")
-
-                # Verify we have the essential authentication cookie
-                auth_cookies = [c for c in cookies if c['name'] == '.SunnyPortalFormsLogin']
-                if not auth_cookies:
-                    self.logger.error("No .SunnyPortalFormsLogin cookie found in session!")
-                    browser.close()
-                    return None
-                else:
-                    self.logger.info(f"Found authentication cookie: {auth_cookies[0]['name']} (value: {auth_cookies[0]['value'][:20]}...)")
-
-                # Verify cookies work in browser context
-                self.logger.info("Verifying cookie functionality in browser...")
-                page = context.new_page()
-                page.goto(f"{self.base_url}/Plants", timeout=30000)
-                current_url = page.url
-
-                if "/Plants" not in current_url or "login" in current_url.lower():
-                    self.logger.warning(f"Cookie verification failed - redirected to: {current_url}")
-                    self.logger.info("Trying to authenticate via browser...")
-                    if "login" in current_url.lower() or "Start.aspx" in current_url:
-                        try:
-                            page.wait_for_selector('#ctl00_ContentPlaceHolder1_Logincontrol1_SmaIdLoginButton', timeout=10000)
-                            page.click('#ctl00_ContentPlaceHolder1_Logincontrol1_SmaIdLoginButton')
-                            page.wait_for_url("**/Plants", timeout=120000)
-                            self.logger.info("✓ Browser authentication successful")
-                            page.close()
-                            page = context.new_page()  # New page after auth
-                        except Exception as browser_auth_e:
-                            self.logger.error(f"Browser authentication failed: {str(browser_auth_e)}")
-                            page.close()
-                            browser.close()
-                            return None
-                    else:
-                        self.logger.warning("Unexpected redirect - continuing anyway")
-                        page.close()
-                else:
-                    self.logger.info("✓ Cookie verification passed")
-                    page.close()
-                    page = context.new_page()  # Start with fresh page
-
-                # Navigate to Plants page first to establish full session
-                self.logger.info("=== Starting YearComparison Navigation ===")
-                self.logger.info(f"Target plant ID: {plant_id}")
-                self.logger.info("Navigating to Plants page to establish full session")
-                page = context.new_page()
-                try:
-                    page.goto(f"{self.base_url}/Plants", timeout=30000)
-                    page.wait_for_load_state('networkidle')
-                    self.logger.info(f"✓ Plants page loaded successfully: {page.url}")
-                except Exception as nav_e:
-                    self.logger.error(f"✗ Failed to load Plants page: {str(nav_e)}")
+                if not loaded_cookies:
+                    self.logger.error("❌ No authenticated cookies found. Please run authentication first.")
                     browser.close()
                     return None
 
-                # Check if we're still on Plants page (good) or redirected to login (bad)
-                if "/Plants" not in page.url:
-                    self.logger.warning(f"Redirected from Plants page to: {page.url}")
-                    # If redirected to login, we need to authenticate
-                    if "login" in page.url.lower() or "Start.aspx" in page.url:
-                        self.logger.info("Redirected to login page, attempting authentication...")
-                        # Click the SMA ID Login button
-                        try:
-                            page.wait_for_selector('#ctl00_ContentPlaceHolder1_Logincontrol1_SmaIdLoginButton', timeout=10000)
-                            page.click('#ctl00_ContentPlaceHolder1_Logincontrol1_SmaIdLoginButton')
-                            self.logger.info("Clicked SMA ID Login button")
+                page = context.new_page()
 
-                            # Wait for redirect back to Plants page
-                            page.wait_for_url("**/Plants", timeout=120000)  # 2 minutes timeout
-                            self.logger.info("Successfully authenticated and returned to Plants page")
+                # Navigate to authenticated start page first
+                page.goto(f"{self.base_url}/Templates/Start.aspx")
+                page.wait_for_load_state('networkidle', timeout=10000)
 
-                        except Exception as e:
-                            self.logger.error(f"Authentication failed: {str(e)}")
-                            browser.close()
-                            return None
+                # Check if we're authenticated by looking for Plants link
+                if 'Plants' not in page.content():
+                    self.logger.error("❌ Not authenticated - plants not accessible")
+                    browser.close()
+                    return None
 
-                # FIRST APPROACH: Direct navigation with session establishment
-                self.logger.info("Step 1: Using direct navigation approach")
-                target_reached = False
+                self.logger.info("✅ Browser authentication confirmed")
 
-                # Approach 1: Visit Start.aspx first to establish ASP.NET session
-                try:
-                    self.logger.info("Visiting Start.aspx first to establish session...")
-                    page.goto(f"{self.base_url}/Templates/Start.aspx", timeout=30000)
-                    page.wait_for_load_state('networkidle', timeout=10000)
-                    self.logger.info("✓ Start.aspx visited successfully")
-                    page.wait_for_timeout(1000)  # Wait for session to be established
-                except Exception as start_e:
-                    self.logger.warning(f"Failed to visit Start.aspx: {str(start_e)} - continuing anyway")
-
-                # Approach 2: Direct navigation to target plant Dashboard
-                try:
-                    self.logger.info(f"Approach 2: Navigating directly to target plant Dashboard: {plant_id}")
-                    target_dashboard_url = f"{self.base_url}/FixedPages/Dashboard.aspx?plant={plant_id}"
-                    self.logger.info(f"Target plant Dashboard URL: {target_dashboard_url}")
-                    page.goto(target_dashboard_url, timeout=30000)
-                    page.wait_for_load_state('networkidle')
-                    current_url = page.url
-                    self.logger.info(f"✓ Target plant Dashboard loaded: {current_url}")
-
-                    if "/FixedPages/Dashboard.aspx" in current_url and f"plant={plant_id}" in current_url:
-                        self.logger.info("✓ Successfully reached target plant Dashboard directly")
-                        page.wait_for_timeout(2000)
-                        target_reached = True
-                    else:
-                        self.logger.warning(f"✗ Direct navigation failed/incorrect. Current URL: {current_url}")
-                        self.logger.warning(f"URL should contain plant={plant_id} and /FixedPages/Dashboard.aspx")
-                        target_reached = False
-                except Exception as dir_e:
-                    self.logger.error(f"✗ Error in direct navigation: {str(dir_e)}")
-                    target_reached = False
-
-                # Approach 3: If direct navigation failed, try going through Plants page first
-                if not target_reached:
-                    self.logger.info("Approach 3: Going through Plants page first")
-                    try:
-                        self.logger.info("Navigating to Plants page...")
-                        page.goto(f"{self.base_url}/Plants", timeout=30000)
-                        page.wait_for_load_state('networkidle')
-                        self.logger.info("✓ Plants page loaded")
-
-                        # Now try the target plant
-                        target_dashboard_url = f"{self.base_url}/FixedPages/Dashboard.aspx?plant={plant_id}"
-                        self.logger.info(f"Trying target plant Dashboard after Plants: {target_dashboard_url}")
-                        page.goto(target_dashboard_url, timeout=30000)
-                        page.wait_for_load_state('networkidle')
-                        current_url = page.url
-                        self.logger.info(f"✓ Target plant Dashboard (after Plants): {current_url}")
-
-                        if "/FixedPages/Dashboard.aspx" in current_url and f"plant={plant_id}" in current_url:
-                            self.logger.info("✓ Successfully reached target plant Dashboard via Plants")
-                            page.wait_for_timeout(2000)
-                            target_reached = True
-                        else:
-                            self.logger.warning(f"✗ Plants page approach also failed. Current URL: {current_url}")
-                            target_reached = False
-                    except Exception as plants_e:
-                        self.logger.error(f"✗ Error in Plants page approach: {str(plants_e)}")
-                        target_reached = False
-
-                # FINAL FALLBACK: If all else fails, try once more without loading state checks
-                if not target_reached:
-                    self.logger.info("FINAL FALLBACK: Making direct request without status checks")
-                    try:
-                        dashboard_url = f"{self.base_url}/FixedPages/Dashboard.aspx?plant={plant_id}"
-                        page.goto(dashboard_url, timeout=45000)
-                        page.wait_for_timeout(3000)  # Just wait for content to load
-                        current_url = page.url
-                        self.logger.info(f"✓ FINAL FALLBACK: {current_url}")
-                        target_reached = True  # Continue anyway - let the YearComparison navigation determine success
-                    except Exception as fb_e:
-                        self.logger.error(f"✗ FINAL FALLBACK also failed: {str(fb_e)}")
-                        target_reached = False
-
-                # Now navigate directly to YearComparison.aspx using GET request (simplest approach)
-                self.logger.info("Step 3: Using direct GET navigation to YearComparison")
-
-                # Construct the clean YearComparison URL (no parameters needed)
+                # Navigate to YearComparison page
                 year_comparison_url = f"{self.base_url}/FixedPages/YearComparison.aspx"
-                self.logger.info(f"YearComparison clean URL: {year_comparison_url}")
-                self.logger.info(f"Will rely on plantOid cookie for session context")
+                page.goto(year_comparison_url, timeout=30000)
 
-                # Direct navigation - this works as shown in browser dev tools
+                # Set plant cookie and reload
+                page.context.add_cookies([{
+                    'name': 'plantOid',
+                    'value': plant_id,
+                    'domain': '.sunnyportal.com',
+                    'path': '/'
+                }])
+
+                page.reload()
+                page.wait_for_load_state('networkidle', timeout=15000)
+
+                # Handle data type switching
                 try:
-                    page.goto(year_comparison_url, timeout=45000)
-                    page.wait_for_load_state('networkidle', timeout=20000)
-                    current_url = page.url
-                    self.logger.info(f"✓ Direct YearComparison navigation completed: {current_url}")
-
-                    if "/FixedPages/YearComparison.aspx" in current_url:
-                        self.logger.info("✓ Successfully reached YearComparison page directly")
-                        year_comparison_reached = True
+                    if data_type.lower() == 'specific':
+                        # Try to click specific yield tab
+                        specific_tab_selector = '[id*="LinkButtonStdPlantPerformance_Tab"]'
+                        page.wait_for_selector(specific_tab_selector, timeout=5000)
+                        page.click(specific_tab_selector)
+                        page.wait_for_load_state('networkidle', timeout=10000)
+                        self.logger.info("✅ Switched to Specific Yield data")
                     else:
-                        self.logger.warning(f"✗ Unexpected URL after direct navigation: {current_url}")
-                        # Even if URL doesn't match exactly, content might still be loaded
-                        year_comparison_reached = True  # Proceed to content extraction
-
-                except Exception as dir_nav_e:
-                    self.logger.error(f"✗ Direct navigation failed: {str(dir_nav_e)}")
-                    self.logger.info("Attempting fallback navigation without load state wait")
-
-                    # Fallback: Navigate without waiting for load state
-                    try:
-                        page.goto(year_comparison_url, timeout=45000)
-                        page.wait_for_timeout(3000)  # Simple timeout instead of load state
-                        current_url = page.url
-                        self.logger.info(f"✓ Fallback navigation completed: {current_url}")
-                        year_comparison_reached = True  # Accept any response at this point
-                    except Exception as fb_e:
-                        self.logger.error(f"✗ Even fallback navigation failed: {str(fb_e)}")
-                        year_comparison_reached = False
-
-                if not year_comparison_reached:
-                    self.logger.error("Failed to reach YearComparison page after retries")
-                    # Save debug content
-                    try:
-                        with open("year_comparison_failed_navigation.html", "w", encoding="utf-8") as f:
-                            f.write(page.content())
-                        self.logger.info("Saved failed navigation content to year_comparison_failed_navigation.html")
-                    except Exception:
-                        pass
-                    browser.close()
-                    return None
-
-                # Wait for the YearComparison page to fully load with data
-                self.logger.info("Waiting for YearComparison page data to load...")
-                try:
-                    # Wait for the specific elements from the HTML structure
-                    page.wait_for_selector('span#ctl00_ContentPlaceHolder1_UserControlShowYearComparison1_ChannelLabel', timeout=15000)
-                    page.wait_for_selector('table#DataTableComparison', timeout=5000)
-                    self.logger.info("Found Total yield [MWh] label and data table on YearComparison page")
-
-                    # Additional wait to ensure all data is loaded
-                    page.wait_for_timeout(3000)
-                    self.logger.info("YearComparison page data fully loaded")
-
+                        self.logger.info("✅ Using Total Yield data")
                 except Exception as e:
-                    self.logger.warning(f"Could not verify YearComparison data loaded: {str(e)}")
-                    # Save current page content for debugging
+                    self.logger.warning(f"Could not switch data type: {str(e)}")
+
+                # Wait for data table to load
+                try:
+                    # Wait for any table or data indicators
+                    page.wait_for_selector('table, [id*="UserControlShowYearComparison"]', timeout=10000)
+                except Exception:
+                    self.logger.warning("Could not find expected table element")
+
+                # Get the page content
+                content = page.content()
+
+                # Enhanced validation - check for real data indicators
+                success_indicators = [
+                    'Total yield [MWh]',
+                    'Specific PV System Yield',
+                    '<table',
+                    '<tr>',
+                    '<td>2010</td>',
+                    '<td>2',  # Part of 2025
+                    '2371.49',  # Grand total
+                    '$UserControlShowYearComparison1$ChannelLabel'
+                ]
+
+                found_indicators = [ind for ind in success_indicators if ind in content]
+
+                # Close browser
+                browser.close()
+
+                if len(found_indicators) >= 4:  # Require 4+ indicators for browser method
+                    self.logger.info("✅ Successfully extracted YearComparison data from browser!")
+                    self.logger.info(f"Found {len(found_indicators)} data indicators: {', '.join(found_indicators[:3])}")
+
+                    # Save successful content
+                    debug_file = f"browser_year_comparison_{plant_id}_{data_type}.html"
                     try:
-                        with open("year_comparison_page_debug.html", "w", encoding="utf-8") as f:
-                            f.write(page.content())
-                        self.logger.info("Saved YearComparison page content to year_comparison_page_debug.html for debugging")
+                        with open(debug_file, "w", encoding="utf-8") as f:
+                            f.write(content)
+                        self.logger.info(f"Saved data to {debug_file}")
                     except Exception:
                         pass
 
-                # Note: Year selection logic removed as requested - will rely on default year
+                    return content
+                else:
+                    self.logger.warning(f"❌ Insufficient data found from browser. Found {len(found_indicators)}/{len(success_indicators)} indicators")
+                    self.logger.warning(f"Found: {found_indicators}")
 
-                # Get page content and log successful completion
-                content = page.content()
-                self.logger.info("✓ Successfully fetched YearComparison data")
-                self.logger.info(f"Page content size: {len(content)} characters")
+                    # Save for debugging
+                    debug_file = f"browser_debug_{plant_id}_{data_type}.html"
+                    try:
+                        with open(debug_file, "w", encoding="utf-8") as f:
+                            f.write(content)
+                        self.logger.info(f"Saved debug content to {debug_file}")
+                    except Exception:
+                        pass
 
-                # Save successful page content for reference
-                try:
-                    with open("year_comparison_success.html", "w", encoding="utf-8") as f:
-                        f.write(content)
-                    self.logger.info("Saved successful YearComparison content to year_comparison_success.html")
-                except Exception as save_e:
-                    self.logger.warning(f"Could not save successful content: {str(save_e)}")
-
-                browser.close()
-                return content
+                    return None
 
         except Exception as e:
-            self.logger.error(f"Error fetching year comparison data with Playwright: {str(e)}")
+            self.logger.error(f"Browser data extraction failed: {str(e)}")
             return None
+
+    def get_year_comparison_data(self, plant_id, year=None, data_type='total'):
+        """Get year comparison data - tries multiple methods"""
+        if not plant_id:
+            self.logger.error("Plant ID is required")
+            return None
+
+        # Ensure we have proper authentication first - CHECK AND CREATE cookies_auth.json
+        if not self.ensure_browser_auth():
+            self.logger.error("❌ Failed to establish browser authentication")
+            return None
+
+        self.is_logged_in = True
+
+        # Method 1: Try direct HTTP (fastest if it works)
+        self.logger.info("🔄 Method 1: Trying HTTP-based extraction...")
+
+        # Try HTTP method first (if it works, it's faster)
+        try:
+            # Set plantOid cookie
+            self.session.cookies.set('plantOid', plant_id, domain='.sunnyportal.com', path='/')
+
+            # Get YearComparison page
+            year_comparison_url = f"{self.base_url}/FixedPages/YearComparison.aspx"
+            self.logger.info(f"Fetching via HTTP for plant: {plant_id}")
+            response = self.session.get(year_comparison_url, timeout=30)
+
+            if response.status_code == 200 and 'login' not in response.url.lower():
+                # Quick validation
+                success_indicators = ['<table', '<tr>', '2010', 'Total yield', '2371.49']
+                found_count = sum(1 for ind in success_indicators if ind in response.text)
+
+                if found_count >= 3:
+                    self.logger.info("✅ HTTP method successful!")
+                    return response.text
+
+        except Exception as e:
+            self.logger.debug(f"HTTP method failed: {str(e)}")
+
+        # Method 2: Browser extraction (more reliable)
+        self.logger.info("🔄 Method 2: Trying browser extraction...")
+        return self.get_year_comparison_data_browser(plant_id, data_type)
 
     def get_analysis_tool_data(self, plant_id):
         """Get analysis tool data for a plant"""
