@@ -44,3 +44,6 @@ login_failed.html
 
 # Environment variables
 .env
+uv.lock
+pyproject.toml
+.python-version

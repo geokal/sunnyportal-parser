@@ -16,7 +16,7 @@ A Python-based tool for parsing and extracting data from Sunny Portal, a web pla
    git clone https://github.com/geokal/sunnyportal-parser.git
    cd sunnyportal-parser
    ```
-
+re
 2. (Optional) Create a virtual environment:
    ```bash
    python -m venv venv

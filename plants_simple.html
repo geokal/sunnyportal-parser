@@ -1,240 +1,240 @@
-
-
-<!DOCTYPE html>
-<!--[if IE 8]><html class="ie8 oldie"><![endif]-->
-<!--[if IE 9 ]><html class="ie9"><![endif]-->
-<!--[if gt IE 9]><!--><html><!--<![endif]-->
-    <head id="ctl00_Head">
-        <!-- Consent Manager Cookie-Einwilligungshinweis – Anfang für www.sunnyportal.com -->
-        <script type="text/javascript" data-cmp-ab="1" src="https://cdn.consentmanager.net/delivery/autoblocking/c2568813d2bd2.js" data-cmp-host="b.delivery.consentmanager.net" data-cmp-cdn="cdn.consentmanager.net" data-cmp-codesrc="0"></script>
-        <!-- Consent Manager Cookie-Einwilligungshinweis – Ende für www.sunnyportal.com -->
-        <meta charset="utf-8" /><meta http-equiv="X-UA-Compatible" content="IE=edge" /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>
-	SMA Solar Technology AG - Sunny Portal
-</title><link rel="shortcut icon" type="image/x-icon" href="../favicon.ico" /><link rel="apple-touch-icon" href="../apple-touch-icon.png" />
-    <link rel="stylesheet" href="/dist/css/sma.theme.css?v=8.13.2.15"/>
-
-    <link rel="stylesheet" href="/dist/css/sma.webforms.css?v=8.13.2.15"/>
-
-
-<!--[if IE ]>
-<link rel="stylesheet" type="text/css" href="/Content/themes/redesign/webforms.ie.css" />
-<![endif]-->
-
-    <link rel="stylesheet" href="/dist/css/sma.modules.css?v=8.13.2.15"/>
-<link rel="stylesheet" type="text/css" href="/Content/Login/RedesignMaster.css" /><link rel="stylesheet" type="text/css" href="/Tools/css/form/form.css" /><link rel="stylesheet" type="text/css" href="/Tools/css/shadowbox/shadowbox.css" />
-
-
-
-<script src="/Scripts/require.js?v=8.13.2.15"></script>
-<script src="/Scripts/requirejs-config.js?v=8.13.2.15"></script>
-<script>
-    requirejs.config({ urlArgs: 'v=8.13.2.15' });
-    (function (global, name, factory) {
-        global.SMA = global.SMA || {};
-        global.SMA[name] = factory();
-    }(this, 'version', function () {
-        return '8.13.2.15';
-    }));
-</script>
-
-<script src="/Translation/culture.en-US.js?v=8.13.2.15"></script>
-<script>
-    (function (global, name, factory) {
-        global.SMA = global.SMA || {};
-        global.SMA[name] = factory();
-    }(window || this, 'timezone', function () {
-        return {
-            standardName: 'W. Europe Standard Time'
-        };
-    }));
-</script>
-<script>
-    (function (global, name, factory) {
-        global.SMA = global.SMA || {};
-        global.SMA[name] = factory();
-    }(window || this, 'translation', function () {
-        require(['sma-translation'], function (Translation) {
-            
-                Translation.add('dataTables', {
-                
-                    'Pagination_FirstPage': 'First page',
-                
-                    'Pagination_LastPage': 'Last page',
-                
-                    'Pagination_NextPage': 'Next page',
-                
-                    'Pagination_PrevPage': 'Previous page',
-                
-                    'NoData': 'No data',
-                
-                    'ASA_UserPlantList_Datatable_sInfo': '_START_ to _END_ of _TOTAL_ entries',
-                
-                    'ASA_UserPlantList_Datatable_sInfoFiltered': ' (filtered from a total of _MAX_ entries)',
-                
-                    'ASA_UserPlantList_Datatable_sLengthMenu': 'Show _MENU_ entries',
-                
-                    'Mode_loading': 'Loading...',
-                
-                    'search': 'Search',
-                
-                    'ASA_UserPlantList_Datatable_plugins_ColVis_buttonText': 'Hide/show columns',
-                
-                    'sort_descending_title': 'Sort in descending order',
-                
-                    'sort_ascending_title': 'Sort in ascending order',
-                
-                    'ShowHideColumns': 'Hide / show columns',
-                
-                });
-            
-                Translation.add('datePicker', {
-                
-                    'closeText': 'Close',
-                
-                    'prevText': 'Back',
-                
-                    'nextText': 'Next',
-                
-                    'currentText': 'Today',
-                
-                    'yearSuffix': 'Year',
-                
-                });
-            
-                Translation.add('colorPicker', {
-                
-                    'cancelText': 'Cancel',
-                
-                    'chooseText': 'Select',
-                
-                    'clearText': 'Clear color selection',
-                
-                    'noColorSelectedText': 'No color selected',
-                
-                    'togglePaletteMoreText': 'More',
-                
-                    'togglePaletteLessText': 'Less',
-                
-                });
-            
-                Translation.add('intro', {
-                
-                    'nextLabel': 'Next',
-                
-                    'prevLabel': 'Back',
-                
-                    'skipLabel': 'Close',
-                
-                    'doneLabel': 'Close',
-                
-                    'IntroNewFeature': 'New function',
-                
-                    'IntroTryItOut': 'Try it out!',
-                
-                    'IntroShopButton': 'You can see the access to the new SMA Online Store here. With this you have the option of purchasing fee-based add-ons for your Sunny Portal systems.',
-                
-                    'IntroProfessionalPackage': 'Begin with the Sunny Portal Professional Package and raise monitoring with Sunny Portal to the next level. With the free-of-charge Demo Package you will receive full access to the new functions for four weeks. Further information is available at {{{link}}}.',
-                
-                    'IntroShopName': 'SMA Online Store',
-                
-                    'IntroPlantLogTitle': 'Update',
-                
-                    'IntroPlantLogText': 'We have optimized the mode of operation of the <strong>PV system logbook</strong>.<br>From now on you will see all messages on one page.<br>Confirming events will therefore be significantly simpler.',
-                
-                });
-            
-                Translation.add('areYouSure', {
-                
-                    'message': 'You have unsaved changes.',
-                
-                    'NotSupportedBrowser': 'This function is unfortunately not currently available for the web browser {0}. Please use an alternative web browser.',
-                
-                });
-            
-                Translation.add('validation', {
-                
-                    'error_required': 'The field "{0}" is required.',
-                
-                    'error_string_max_length': 'The field "{0}" may contain a maximum of {1} characters.',
-                
-                    'error_invalid_company_tax_id': 'The entry in the field "Company VAT number" is invalid.',
-                
-                    'validation_number': 'Enter a valid number.',
-                
-                });
-            
-        });
-    }));
-</script>
-
-<script>
-    (function (global, name, factory) {
-        global.SMA = global.SMA || {};
-        global.SMA[name] = factory();
-    }(window || this, 'user', function () {
-        return {
-            checkoutid:  '08f74f7a-c9d4-4018-8770-c28b931f15d4',
-            userid:     '00000000-0000-0000-0000-000000000000'
-        };
-    }));
-</script>
-
-<!-- Google Tag Manager -->
-<script>(function (w, d, s, l, i) {
-        w[l] = w[l] || []; w[l].push({
-            'gtm.start':
-                new Date().getTime(), event: 'gtm.js'
-        }); var f = d.getElementsByTagName(s)[0],
-            j = d.createElement(s), dl = l != 'dataLayer' ? '&l=' + l : ''; j.async = true; j.src =
-                'https://www.googletagmanager.com/gtm.js?id=' + i + dl; f.parentNode.insertBefore(j, f);
-    })(window, document, 'script', 'dataLayer', 'GTM-NHCRX49');</script>
-<!-- End Google Tag Manager -->
-
-
-    <script src="/dist/js/sma.scripts.min.js?v=8.13.2.15"></script>
-    <script src="/dist/js/sma.webmodules.min.js?v=8.13.2.15"></script>
-    <script src="/dist/js/sma.sp.min.js?v=8.13.2.15"></script>
-
-
-<script>
-    require(['sp-init-main'], function (sp) {
-        sp.init();
-    });
-</script>
-<meta http-equiv="expires" content="-1"></meta><meta http-equiv="cache-control" content="no-cache"></meta><meta http-equiv="Pragma" content="no-cache"></meta></head>
-    <body id="ctl00_theBody" class="no_navi" data-lang="en-US">
-        
-
-<!-- Google Tag Manager (noscript) -->
-<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-NHCRX49"
-                  height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
-<!-- End Google Tag Manager (noscript) -->
-        <form method="post" action="./Start.aspx?ReturnUrl=%2fTemplates%2fUserPlants.aspx" id="aspnetForm">
-<div class="aspNetHidden">
-<input type="hidden" name="__EVENTTARGET" id="__EVENTTARGET" value="" />
-<input type="hidden" name="__EVENTARGUMENT" id="__EVENTARGUMENT" value="" />
-<input type="hidden" name="__VIEWSTATE" id="__VIEWSTATE" value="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" />
-</div>
-
-<script type="text/javascript">
-//<![CDATA[
-var theForm = document.forms['aspnetForm'];
-if (!theForm) {
-    theForm = document.aspnetForm;
-}
-function __doPostBack(eventTarget, eventArgument) {
-    if (!theForm.onsubmit || (theForm.onsubmit() != false)) {
-        theForm.__EVENTTARGET.value = eventTarget;
-        theForm.__EVENTARGUMENT.value = eventArgument;
-        theForm.submit();
-    }
-}
-//]]>
-</script>
-
-
-<script src="/WebResource.axd?d=pynGkmcFUV13He1Qd6_TZJ4qc2_vmfrraa2h7lAwuQBJAX0PQkfPbckD5m6F7bHEpJv_PQ2&amp;t=638562195121548026" type="text/javascript"></script>
-
+
+
+<!DOCTYPE html>
+<!--[if IE 8]><html class="ie8 oldie"><![endif]-->
+<!--[if IE 9 ]><html class="ie9"><![endif]-->
+<!--[if gt IE 9]><!--><html><!--<![endif]-->
+    <head id="ctl00_Head">
+        <!-- Consent Manager Cookie-Einwilligungshinweis – Anfang für www.sunnyportal.com -->
+        <script type="text/javascript" data-cmp-ab="1" src="https://cdn.consentmanager.net/delivery/autoblocking/c2568813d2bd2.js" data-cmp-host="b.delivery.consentmanager.net" data-cmp-cdn="cdn.consentmanager.net" data-cmp-codesrc="0"></script>
+        <!-- Consent Manager Cookie-Einwilligungshinweis – Ende für www.sunnyportal.com -->
+        <meta charset="utf-8" /><meta http-equiv="X-UA-Compatible" content="IE=edge" /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>
+	SMA Solar Technology AG - Sunny Portal
+</title><link rel="shortcut icon" type="image/x-icon" href="../favicon.ico" /><link rel="apple-touch-icon" href="../apple-touch-icon.png" />
+    <link rel="stylesheet" href="/dist/css/sma.theme.css?v=8.13.2.15"/>
+
+    <link rel="stylesheet" href="/dist/css/sma.webforms.css?v=8.13.2.15"/>
+
+
+<!--[if IE ]>
+<link rel="stylesheet" type="text/css" href="/Content/themes/redesign/webforms.ie.css" />
+<![endif]-->
+
+    <link rel="stylesheet" href="/dist/css/sma.modules.css?v=8.13.2.15"/>
+<link rel="stylesheet" type="text/css" href="/Content/Login/RedesignMaster.css" /><link rel="stylesheet" type="text/css" href="/Tools/css/form/form.css" /><link rel="stylesheet" type="text/css" href="/Tools/css/shadowbox/shadowbox.css" />
+
+
+
+<script src="/Scripts/require.js?v=8.13.2.15"></script>
+<script src="/Scripts/requirejs-config.js?v=8.13.2.15"></script>
+<script>
+    requirejs.config({ urlArgs: 'v=8.13.2.15' });
+    (function (global, name, factory) {
+        global.SMA = global.SMA || {};
+        global.SMA[name] = factory();
+    }(this, 'version', function () {
+        return '8.13.2.15';
+    }));
+</script>
+
+<script src="/Translation/culture.en-US.js?v=8.13.2.15"></script>
+<script>
+    (function (global, name, factory) {
+        global.SMA = global.SMA || {};
+        global.SMA[name] = factory();
+    }(window || this, 'timezone', function () {
+        return {
+            standardName: 'W. Europe Standard Time'
+        };
+    }));
+</script>
+<script>
+    (function (global, name, factory) {
+        global.SMA = global.SMA || {};
+        global.SMA[name] = factory();
+    }(window || this, 'translation', function () {
+        require(['sma-translation'], function (Translation) {
+            
+                Translation.add('dataTables', {
+                
+                    'Pagination_FirstPage': 'First page',
+                
+                    'Pagination_LastPage': 'Last page',
+                
+                    'Pagination_NextPage': 'Next page',
+                
+                    'Pagination_PrevPage': 'Previous page',
+                
+                    'NoData': 'No data',
+                
+                    'ASA_UserPlantList_Datatable_sInfo': '_START_ to _END_ of _TOTAL_ entries',
+                
+                    'ASA_UserPlantList_Datatable_sInfoFiltered': ' (filtered from a total of _MAX_ entries)',
+                
+                    'ASA_UserPlantList_Datatable_sLengthMenu': 'Show _MENU_ entries',
+                
+                    'Mode_loading': 'Loading...',
+                
+                    'search': 'Search',
+                
+                    'ASA_UserPlantList_Datatable_plugins_ColVis_buttonText': 'Hide/show columns',
+                
+                    'sort_descending_title': 'Sort in descending order',
+                
+                    'sort_ascending_title': 'Sort in ascending order',
+                
+                    'ShowHideColumns': 'Hide / show columns',
+                
+                });
+            
+                Translation.add('datePicker', {
+                
+                    'closeText': 'Close',
+                
+                    'prevText': 'Back',
+                
+                    'nextText': 'Next',
+                
+                    'currentText': 'Today',
+                
+                    'yearSuffix': 'Year',
+                
+                });
+            
+                Translation.add('colorPicker', {
+                
+                    'cancelText': 'Cancel',
+                
+                    'chooseText': 'Select',
+                
+                    'clearText': 'Clear color selection',
+                
+                    'noColorSelectedText': 'No color selected',
+                
+                    'togglePaletteMoreText': 'More',
+                
+                    'togglePaletteLessText': 'Less',
+                
+                });
+            
+                Translation.add('intro', {
+                
+                    'nextLabel': 'Next',
+                
+                    'prevLabel': 'Back',
+                
+                    'skipLabel': 'Close',
+                
+                    'doneLabel': 'Close',
+                
+                    'IntroNewFeature': 'New function',
+                
+                    'IntroTryItOut': 'Try it out!',
+                
+                    'IntroShopButton': 'You can see the access to the new SMA Online Store here. With this you have the option of purchasing fee-based add-ons for your Sunny Portal systems.',
+                
+                    'IntroProfessionalPackage': 'Begin with the Sunny Portal Professional Package and raise monitoring with Sunny Portal to the next level. With the free-of-charge Demo Package you will receive full access to the new functions for four weeks. Further information is available at {{{link}}}.',
+                
+                    'IntroShopName': 'SMA Online Store',
+                
+                    'IntroPlantLogTitle': 'Update',
+                
+                    'IntroPlantLogText': 'We have optimized the mode of operation of the <strong>PV system logbook</strong>.<br>From now on you will see all messages on one page.<br>Confirming events will therefore be significantly simpler.',
+                
+                });
+            
+                Translation.add('areYouSure', {
+                
+                    'message': 'You have unsaved changes.',
+                
+                    'NotSupportedBrowser': 'This function is unfortunately not currently available for the web browser {0}. Please use an alternative web browser.',
+                
+                });
+            
+                Translation.add('validation', {
+                
+                    'error_required': 'The field "{0}" is required.',
+                
+                    'error_string_max_length': 'The field "{0}" may contain a maximum of {1} characters.',
+                
+                    'error_invalid_company_tax_id': 'The entry in the field "Company VAT number" is invalid.',
+                
+                    'validation_number': 'Enter a valid number.',
+                
+                });
+            
+        });
+    }));
+</script>
+
+<script>
+    (function (global, name, factory) {
+        global.SMA = global.SMA || {};
+        global.SMA[name] = factory();
+    }(window || this, 'user', function () {
+        return {
+            checkoutid:  '36d7aca9-13bc-4e27-ab56-8ce30e327c17',
+            userid:     '00000000-0000-0000-0000-000000000000'
+        };
+    }));
+</script>
+
+<!-- Google Tag Manager -->
+<script>(function (w, d, s, l, i) {
+        w[l] = w[l] || []; w[l].push({
+            'gtm.start':
+                new Date().getTime(), event: 'gtm.js'
+        }); var f = d.getElementsByTagName(s)[0],
+            j = d.createElement(s), dl = l != 'dataLayer' ? '&l=' + l : ''; j.async = true; j.src =
+                'https://www.googletagmanager.com/gtm.js?id=' + i + dl; f.parentNode.insertBefore(j, f);
+    })(window, document, 'script', 'dataLayer', 'GTM-NHCRX49');</script>
+<!-- End Google Tag Manager -->
+
+
+    <script src="/dist/js/sma.scripts.min.js?v=8.13.2.15"></script>
+    <script src="/dist/js/sma.webmodules.min.js?v=8.13.2.15"></script>
+    <script src="/dist/js/sma.sp.min.js?v=8.13.2.15"></script>
+
+
+<script>
+    require(['sp-init-main'], function (sp) {
+        sp.init();
+    });
+</script>
+<meta http-equiv="expires" content="-1"></meta><meta http-equiv="cache-control" content="no-cache"></meta><meta http-equiv="Pragma" content="no-cache"></meta></head>
+    <body id="ctl00_theBody" class="no_navi" data-lang="en-US">
+        
+
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-NHCRX49"
+                  height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+        <form method="post" action="./Start.aspx?ReturnUrl=%2fTemplates%2fUserPlants.aspx" id="aspnetForm">
+<div class="aspNetHidden">
+<input type="hidden" name="__EVENTTARGET" id="__EVENTTARGET" value="" />
+<input type="hidden" name="__EVENTARGUMENT" id="__EVENTARGUMENT" value="" />
+<input type="hidden" name="__VIEWSTATE" id="__VIEWSTATE" value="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" />
+</div>
+
+<script type="text/javascript">
+//<![CDATA[
+var theForm = document.forms['aspnetForm'];
+if (!theForm) {
+    theForm = document.aspnetForm;
+}
+function __doPostBack(eventTarget, eventArgument) {
+    if (!theForm.onsubmit || (theForm.onsubmit() != false)) {
+        theForm.__EVENTTARGET.value = eventTarget;
+        theForm.__EVENTARGUMENT.value = eventArgument;
+        theForm.submit();
+    }
+}
+//]]>
+</script>
+
+
+<script src="/WebResource.axd?d=pynGkmcFUV13He1Qd6_TZJ4qc2_vmfrraa2h7lAwuQBJAX0PQkfPbckD5m6F7bHEpJv_PQ2&amp;t=638562199915730669" type="text/javascript"></script>
+
 <script type="text/javascript">
 <!--
 	document.onkeypress = function onKeyPress(e) {
@@ -255,238 +255,225 @@ function __doPostBack(eventTarget, eventArgument) {
 		return (elem.tagName == "A");}
 // -->
 </script>
-
-<div class="aspNetHidden">
-
-	<input type="hidden" name="__VIEWSTATEGENERATOR" id="__VIEWSTATEGENERATOR" value="4E24AF74" />
-</div>
-           <div id="main" class="main">
-                <!-- Head -->
-                <div class="divHeaderLanguage"> <!-- empty class to override it (wizard) --> 
-                    
-<!-- Head -->
-<table cellpadding="0" cellspacing="0" style="height:80px;width:100%">
-<tr>
-   <td style="width:150px">
-       <a id="ctl00_HeaderLanguageMenuControl_LinkButtonStart" href="javascript:__doPostBack(&#39;ctl00$HeaderLanguageMenuControl$LinkButtonStart&#39;,&#39;&#39;)"><img  border="0" title="Sunny Portal" alt="Sunny Portal" src="/Images/img/name.gif" /></a>
-    </td>
-   <td>
-    
-    <div class="header" style="float:left; width:200px;">
-    <ul class="headerNav">
-        <li class="hasChildren last">
-            <a href="#">US-English</a>
-            <ul id="ctl00_HeaderLanguageMenuControl_LanguageList" class="headerNavSubLevel twoColumn css3pie"><li class="first"><a href="#">US-English</a></li><li><a id="ctl00_HeaderLanguageMenuControl_lang_de-de" class="lang_de-de" href="javascript:__doPostBack(&#39;ctl00$HeaderLanguageMenuControl$lang_de-de&#39;,&#39;&#39;)">Deutsch</a></li><li><a id="ctl00_HeaderLanguageMenuControl_lang_en-gb" class="lang_en-gb" href="javascript:__doPostBack(&#39;ctl00$HeaderLanguageMenuControl$lang_en-gb&#39;,&#39;&#39;)">English</a></li><li><a id="ctl00_HeaderLanguageMenuControl_lang_it-it" class="lang_it-it" href="javascript:__doPostBack(&#39;ctl00$HeaderLanguageMenuControl$lang_it-it&#39;,&#39;&#39;)">Italiano</a></li><li><a id="ctl00_HeaderLanguageMenuControl_lang_es-es" class="lang_es-es" href="javascript:__doPostBack(&#39;ctl00$HeaderLanguageMenuControl$lang_es-es&#39;,&#39;&#39;)">Español</a></li><li><a id="ctl00_HeaderLanguageMenuControl_lang_fr-fr" class="lang_fr-fr" href="javascript:__doPostBack(&#39;ctl00$HeaderLanguageMenuControl$lang_fr-fr&#39;,&#39;&#39;)">Français</a></li><li><a id="ctl00_HeaderLanguageMenuControl_lang_ko-kr" class="lang_ko-kr" href="javascript:__doPostBack(&#39;ctl00$HeaderLanguageMenuControl$lang_ko-kr&#39;,&#39;&#39;)">한국어</a></li><li><a id="ctl00_HeaderLanguageMenuControl_lang_cs-cz" class="lang_cs-cz" href="javascript:__doPostBack(&#39;ctl00$HeaderLanguageMenuControl$lang_cs-cz&#39;,&#39;&#39;)">Čeština</a></li><li><a id="ctl00_HeaderLanguageMenuControl_lang_zh-cn" class="lang_zh-cn" href="javascript:__doPostBack(&#39;ctl00$HeaderLanguageMenuControl$lang_zh-cn&#39;,&#39;&#39;)">中文</a></li><li><a id="ctl00_HeaderLanguageMenuControl_lang_el-gr" class="lang_el-gr" href="javascript:__doPostBack(&#39;ctl00$HeaderLanguageMenuControl$lang_el-gr&#39;,&#39;&#39;)">Ελληνικά</a></li><li><a id="ctl00_HeaderLanguageMenuControl_lang_pt-pt" class="lang_pt-pt" href="javascript:__doPostBack(&#39;ctl00$HeaderLanguageMenuControl$lang_pt-pt&#39;,&#39;&#39;)">Português</a></li><li><a id="ctl00_HeaderLanguageMenuControl_lang_nl-nl" class="lang_nl-nl" href="javascript:__doPostBack(&#39;ctl00$HeaderLanguageMenuControl$lang_nl-nl&#39;,&#39;&#39;)">Nederlands</a></li><li><a id="ctl00_HeaderLanguageMenuControl_lang_ja-jp" class="lang_ja-jp" href="javascript:__doPostBack(&#39;ctl00$HeaderLanguageMenuControl$lang_ja-jp&#39;,&#39;&#39;)">日本語</a></li><li><a id="ctl00_HeaderLanguageMenuControl_lang_tr-tr" class="lang_tr-tr" href="javascript:__doPostBack(&#39;ctl00$HeaderLanguageMenuControl$lang_tr-tr&#39;,&#39;&#39;)">Türkçe</a></li><li><a id="ctl00_HeaderLanguageMenuControl_lang_pl-pl" class="lang_pl-pl" href="javascript:__doPostBack(&#39;ctl00$HeaderLanguageMenuControl$lang_pl-pl&#39;,&#39;&#39;)">Polski</a></li></ul>
-        </li>
-    </ul>
-    </div>
-    
-        <div style="float:left; padding-top:17px; color:red; font-weight:bold; font-size:12px;">
-            
-        </div>
-   </td>
-   <td><a href="http://www.sma.de" target="_blank" class="right">
-        <img src="/Images/img/sma_logo.png" border="0" title="SMA" alt="SMA" align="right" /></a>
-   </td>
- </tr>
-</table>
-  
-                </div>
-                <div style="height:25px">&nbsp;</div>             
-                 <!-- Content -->
-                <div id="content" class="content" style="float:left;border:0;padding:0;">
-                 
-    <!-- Keyvisual -->
-        <div style="margin-bottom: 20px;">
-            
-            <!-- Login -->
-            <div id="ctl00_ContentPlaceHolder1_LoginWidget" style="float:left;width:960px;">
-                
-<!-- Login -->
-
-<a id="ctl00_ContentPlaceHolder1_Logincontrol1_SmaIdLoginButton" href="javascript:WebForm_DoPostBackWithOptions(new WebForm_PostBackOptions(&quot;ctl00$ContentPlaceHolder1$Logincontrol1$SmaIdLoginButton&quot;, &quot;&quot;, true, &quot;&quot;, &quot;&quot;, false, true))"><img id="ctl00_ContentPlaceHolder1_Logincontrol1_SmaIdLoginImg" src="../Images/img/SMA_ID_Login_EN.png" /></a>
-
-<input type="hidden" name="ClientScreenWidth" id="ClientScreenWidth" value="" />
-<input type="hidden" name="ClientScreenHeight" id="ClientScreenHeight" value="" />
-<input type="hidden" name="ClientScreenAvailWidth" id="ClientScreenAvailWidth" value="" />
-<input type="hidden" name="ClientScreenAvailHeight" id="ClientScreenAvailHeight" value="" />
-<input type="hidden" name="ClientWindowInnerWidth" id="ClientWindowInnerWidth" value="" />
-<input type="hidden" name="ClientWindowInnerHeight" id="ClientWindowInnerHeight" value="" />
-<input type="hidden" name="ClientBrowserVersion" id="ClientBrowserVersion" value="" />
-<input type="hidden" name="ClientAppVersion" id="ClientAppVersion" value="" />
-<input type="hidden" name="ClientAppName" id="ClientAppName" value="" />
-<input type="hidden" name="ClientLanguage" id="ClientLanguage" value="" />
-<input type="hidden" name="ClientPlatform" id="ClientPlatform" value="" />
-<input type="hidden" name="ClientUserAgent" id="ClientUserAgent" value="" />
-
-<script type="text/javascript">
-    $(document).ready(function () {
-        $('#ClientScreenWidth').val(screen.width);
-        $('#ClientScreenHeight').val(screen.height);
-        $('#ClientScreenAvailWidth').val(screen.availWidth);
-        $('#ClientScreenAvailHeight').val(screen.availHeight);
-        $('#ClientWindowInnerWidth').val(window.innerWidth);
-        $('#ClientWindowInnerHeight').val(window.innerHeight);
-        //$('#ClientBrowserVersion').val(navigator.appVersion);
-        $('#ClientAppVersion').val(navigator.appVersion);
-        $('#ClientAppName').val(navigator.appName);
-        $('#ClientLanguage').val(navigator.language);
-        $('#ClientPlatform').val(navigator.platform);
-        $('#ClientUserAgent').val(navigator.userAgent);
-    });
-</script>
- 
-            </div>
-            <div style="clear:left;"></div>
-        </div>
-        <div style="width:960px;">
-        <!-- Banner -->
-        <div style="float:left; width:225px; margin-right:20px;">
-            
-            
-            
-            
-            <a id="ctl00_ContentPlaceHolder1_EnergyApp_Banner" href="https://www.sma.de/en/products/apps-software/sma-energy-app.html" target="_blank"><img src="../Images/img/ENERGY_App_EN.png" alt="" /></a>
-        </div>
-        <div style="float:left; width:225px; margin-right:20px">
-            
-            
-            <a id="ctl00_ContentPlaceHolder1_HyperLinkEnnexOs" href="https://www.sma.de/en/products/monitoring-control/sunny-portal#t01" target="_blank"><img src="../Images/img/ennexOS_EN.png" alt="" /></a>
-        </div>
-        <div style="float:left; width:225px; margin-right:20px;">
-            
-            
-            <a id="ctl00_ContentPlaceHolder1_HyperLinkPublicPlants" href="../Templates/PublicPagesPlantList.aspx"><img src="../Images/img/freiganlagen_en.jpg" alt="" /></a>
-        </div>
-        <div style="float:left; width:225px;">
-            <a id="ctl00_ContentPlaceHolder1_HyperLinkHoManSetup" href="../register"><img src="../Images/img/HoManSetup.en-us.png" alt="" /></a>
-        </div>
-        
-        
-        
-        
-        <div id="ctl00_ContentPlaceHolder1_NoticeDiv" class="tabelle" style="clear:left;padding-top:20px;">
-            <!-- Notice -->
-            <!--div id="Div2" runat="noserver" visible="false"-->
-            <div id="ctl00_ContentPlaceHolder1_Div2" class="tabhead"><div class="tabheadcontent">
-                <span id="ctl00_ContentPlaceHolder1_NoticeTitle">Information</span>
-            </div></div>
-            <!--/div-->
-            <div class="tabrahmen" style="padding:10px;">
-                <table cellpadding="0" cellspacing="0" style="width:auto"><tr>
-                <td valign="top"><img src="../Images/status_info_32.png" width="32" height="32" alt=""/></td>
-                <td style="padding-left:8px;"><span id="ctl00_ContentPlaceHolder1_NoticeLabel" style="font-weight:bold;">On the 9/4/2025 between approx. 9:30 AM and 10:15 AM (CEST), we will be carrying out maintenance work on the Sunny Portal.<br />    Thus, temporary disturbances as well as longer processing and response times may occur.<br />    Thank you for your understanding.</span></td>
-                </tr></table>
-            </div>
-        </div>
-        
-        
-        
-        <div style="clear:left;padding-top:20px;">
-            
-            
-        </div>
-    </div>
-    <input type="hidden" name="ctl00$ContentPlaceHolder1$hiddenLanguage" id="hiddenLanguage" value="en-us" />
-
-<script>
-    (function () {
-        var counter = 0;
-        var bannerArray = ["#SPBanner"];
-        if (("cs-cz,de-de,el-gr,en-gb,en-us,es-es,fr-fr,it-it,nl-nl,pl-pl,pt-pt").indexOf($('#hiddenLanguage').val()) >= 0) {
-            //bannerArray.push("#ProPackageBanner");
-        }
-        bannerArray.push("#HyperLinkHoManBanner", "#HyperLinkWebConBanner", "#SdWebBanner");
-
-        function switchBanners() {
-            $(bannerArray[counter % bannerArray.length]).fadeOut(1000);
-            $(bannerArray[(counter + 1) % bannerArray.length]).fadeIn(1000);
-            counter++;
-            setTimeout(switchBanners, 5000);
-        }
-
-        $(function () {
-            setTimeout(switchBanners, 3000);
-        });
-    })();
-</script>
-
-
-                </div>
-                <hr />
-            </div>
-            <br class="statusbarMargin" />
-            <div id="statusbar">
-                <span id="statusbarLoading">		            
-                    <img src="../Images/loading.gif" width="62" height="23" alt="Loading" />
-                </span>
-                <span id="statusbarDesc">
-                
-© 2025 SMA Solar Technology AG
-    &nbsp;&nbsp;|&nbsp;&nbsp;
-    <a id="ctl00_HeaderNavigationMenuControl_HOME" href="javascript:__doPostBack(&#39;ctl00$HeaderNavigationMenuControl$HOME&#39;,&#39;&#39;)">Home</a>
-    &nbsp;&nbsp;|&nbsp;&nbsp;
-    <a id="ctl00_HeaderNavigationMenuControl_INFO" href="javascript:__doPostBack(&#39;ctl00$HeaderNavigationMenuControl$INFO&#39;,&#39;&#39;)">Information</a>
-    &nbsp;&nbsp;|&nbsp;&nbsp;
-    <a id="ctl00_HeaderNavigationMenuControl_MANUALS_HOMAN" href="javascript:__doPostBack(&#39;ctl00$HeaderNavigationMenuControl$MANUALS_HOMAN&#39;,&#39;&#39;)">User manuals</a>
-    &nbsp;&nbsp;|&nbsp;&nbsp;
-    
-    <a id="ctl00_HeaderNavigationMenuControl_LinkFAQ" href="https://my.sma-service.com/" target="_blank">FAQ</a>
-    &nbsp;&nbsp;|&nbsp;&nbsp;
-    <a id="ctl00_HeaderNavigationMenuControl_TERMS_AND_CONDITIONS" href="javascript:__doPostBack(&#39;ctl00$HeaderNavigationMenuControl$TERMS_AND_CONDITIONS&#39;,&#39;&#39;)">Terms of Use</a>
-    &nbsp;&nbsp;|&nbsp;&nbsp;
-    <a id="ctl00_HeaderNavigationMenuControl_DATA_PROTECTION_DECLARATION" href="javascript:__doPostBack(&#39;ctl00$HeaderNavigationMenuControl$DATA_PROTECTION_DECLARATION&#39;,&#39;&#39;)">Data protection declaration</a>
-     &nbsp;&nbsp;|&nbsp;&nbsp;
-    <a id="ctl00_HeaderNavigationMenuControl_CONTACT" href="javascript:__doPostBack(&#39;ctl00$HeaderNavigationMenuControl$CONTACT&#39;,&#39;&#39;)">Legal Notice</a>
-
-
-
-                </span>
-            </div>
-            <div id="MouseTitleDiv" style="position:absolute; top:0px; left:0px; display:none;"></div>
-        
-
-<script type="text/javascript">
-//<![CDATA[
-$('#ClientBrowserVersion').val('98');//]]>
-</script>
-</form>
-        
-        <noscript>
-            <table cellpadding="0" cellspacing="0" class="ShadowBoxOuterFrame" id="Table1" style="z-index: 9999">
-                <tr>
-                    <td align="center" valign="middle">
-                        <table cellpadding="0" cellspacing="0" class="ShadowBoxInnerFrame">
-                            <tr>
-                                <td class="ShadowBoxCloseButtonRow" colspan="3"></td>
-                            </tr>
-                            <tr>
-                                <td class="ShadowBoxTopLeft"><img height="0" id="Img9" src="~/Tools/images/shadowbox/spacer.gif" width="0"></td>
-                                <td class="ShadowBoxTop"><img height="0" id="Img10" src="~/Tools/images/shadowbox/spacer.gif" width="0"></td>
-                                <td class="ShadowBoxTopRight"><img height="0" id="Img11" src="~/Tools/images/shadowbox/spacer.gif" width="0"></td>
-                            </tr>
-                            <tr>
-                                <td class="ShadowBoxLeft"><img height="0" id="Img12" src="~/Tools/images/shadowbox/spacer.gif" width="0"></td>
-                                <td class="ShadowBoxContent">
-                                    <div class="hasGrid" id="Div1" style="text-align:left; width:500px; margin-right:0px;">
-                                        <strong>Your Browser does not support JavaScript!</strong><br>
-                                        JavaScript is required to use Sunny Portal. Enable JavaScript your browsersettings and reload this Website to try again.<br>
-                                        <br>
-                                        <strong>Ihr Internetbrowser unterstützt JavaScript nicht!</strong><br>
-                                        JavaScript wird für die Verwendung von Sunny Portal benötigt. Aktivieren Sie JavaScript in den Einstellungen Ihres Internetbrowsers und aktualisieren Sie die Ansicht dieser Internetseite.
-                                    </div>
-                                </td>
-                                <td class="ShadowBoxRight"><img height="0" id="Img13" src="~/Tools/images/shadowbox/spacer.gif" width="0"></td>
-                            </tr>
-                            <tr>
-                                <td class="ShadowBoxBottomLeft"><img height="0" id="Img14" src="~/Tools/images/shadowbox/spacer.gif" width="0"></td>
-                                <td class="ShadowBoxBottom"><img height="0" id="Img15" src="~/Tools/images/shadowbox/spacer.gif" width="0"></td>
-                                <td class="ShadowBoxBottomRight"><img height="0" id="Img16" src="~/Tools/images/shadowbox/spacer.gif" width="0"></td>
-                            </tr>
-                        </table>
-                    </td>
-                </tr>
-            </table>
-        </noscript>
-    </body>
+
+<div class="aspNetHidden">
+
+	<input type="hidden" name="__VIEWSTATEGENERATOR" id="__VIEWSTATEGENERATOR" value="4E24AF74" />
+</div>
+           <div id="main" class="main">
+                <!-- Head -->
+                <div class="divHeaderLanguage"> <!-- empty class to override it (wizard) --> 
+                    
+<!-- Head -->
+<table cellpadding="0" cellspacing="0" style="height:80px;width:100%">
+<tr>
+   <td style="width:150px">
+       <a id="ctl00_HeaderLanguageMenuControl_LinkButtonStart" href="javascript:__doPostBack(&#39;ctl00$HeaderLanguageMenuControl$LinkButtonStart&#39;,&#39;&#39;)"><img  border="0" title="Sunny Portal" alt="Sunny Portal" src="/Images/img/name.gif" /></a>
+    </td>
+   <td>
+    
+    <div class="header" style="float:left; width:200px;">
+    <ul class="headerNav">
+        <li class="hasChildren last">
+            <a href="#">US-English</a>
+            <ul id="ctl00_HeaderLanguageMenuControl_LanguageList" class="headerNavSubLevel twoColumn css3pie"><li class="first"><a href="#">US-English</a></li><li><a id="ctl00_HeaderLanguageMenuControl_lang_de-de" class="lang_de-de" href="javascript:__doPostBack(&#39;ctl00$HeaderLanguageMenuControl$lang_de-de&#39;,&#39;&#39;)">Deutsch</a></li><li><a id="ctl00_HeaderLanguageMenuControl_lang_en-gb" class="lang_en-gb" href="javascript:__doPostBack(&#39;ctl00$HeaderLanguageMenuControl$lang_en-gb&#39;,&#39;&#39;)">English</a></li><li><a id="ctl00_HeaderLanguageMenuControl_lang_it-it" class="lang_it-it" href="javascript:__doPostBack(&#39;ctl00$HeaderLanguageMenuControl$lang_it-it&#39;,&#39;&#39;)">Italiano</a></li><li><a id="ctl00_HeaderLanguageMenuControl_lang_es-es" class="lang_es-es" href="javascript:__doPostBack(&#39;ctl00$HeaderLanguageMenuControl$lang_es-es&#39;,&#39;&#39;)">Español</a></li><li><a id="ctl00_HeaderLanguageMenuControl_lang_fr-fr" class="lang_fr-fr" href="javascript:__doPostBack(&#39;ctl00$HeaderLanguageMenuControl$lang_fr-fr&#39;,&#39;&#39;)">Français</a></li><li><a id="ctl00_HeaderLanguageMenuControl_lang_ko-kr" class="lang_ko-kr" href="javascript:__doPostBack(&#39;ctl00$HeaderLanguageMenuControl$lang_ko-kr&#39;,&#39;&#39;)">한국어</a></li><li><a id="ctl00_HeaderLanguageMenuControl_lang_cs-cz" class="lang_cs-cz" href="javascript:__doPostBack(&#39;ctl00$HeaderLanguageMenuControl$lang_cs-cz&#39;,&#39;&#39;)">Čeština</a></li><li><a id="ctl00_HeaderLanguageMenuControl_lang_zh-cn" class="lang_zh-cn" href="javascript:__doPostBack(&#39;ctl00$HeaderLanguageMenuControl$lang_zh-cn&#39;,&#39;&#39;)">中文</a></li><li><a id="ctl00_HeaderLanguageMenuControl_lang_el-gr" class="lang_el-gr" href="javascript:__doPostBack(&#39;ctl00$HeaderLanguageMenuControl$lang_el-gr&#39;,&#39;&#39;)">Ελληνικά</a></li><li><a id="ctl00_HeaderLanguageMenuControl_lang_pt-pt" class="lang_pt-pt" href="javascript:__doPostBack(&#39;ctl00$HeaderLanguageMenuControl$lang_pt-pt&#39;,&#39;&#39;)">Português</a></li><li><a id="ctl00_HeaderLanguageMenuControl_lang_nl-nl" class="lang_nl-nl" href="javascript:__doPostBack(&#39;ctl00$HeaderLanguageMenuControl$lang_nl-nl&#39;,&#39;&#39;)">Nederlands</a></li><li><a id="ctl00_HeaderLanguageMenuControl_lang_ja-jp" class="lang_ja-jp" href="javascript:__doPostBack(&#39;ctl00$HeaderLanguageMenuControl$lang_ja-jp&#39;,&#39;&#39;)">日本語</a></li><li><a id="ctl00_HeaderLanguageMenuControl_lang_tr-tr" class="lang_tr-tr" href="javascript:__doPostBack(&#39;ctl00$HeaderLanguageMenuControl$lang_tr-tr&#39;,&#39;&#39;)">Türkçe</a></li><li><a id="ctl00_HeaderLanguageMenuControl_lang_pl-pl" class="lang_pl-pl" href="javascript:__doPostBack(&#39;ctl00$HeaderLanguageMenuControl$lang_pl-pl&#39;,&#39;&#39;)">Polski</a></li></ul>
+        </li>
+    </ul>
+    </div>
+    
+        <div style="float:left; padding-top:17px; color:red; font-weight:bold; font-size:12px;">
+            
+        </div>
+   </td>
+   <td><a href="http://www.sma.de" target="_blank" class="right">
+        <img src="/Images/img/sma_logo.png" border="0" title="SMA" alt="SMA" align="right" /></a>
+   </td>
+ </tr>
+</table>
+  
+                </div>
+                <div style="height:25px">&nbsp;</div>             
+                 <!-- Content -->
+                <div id="content" class="content" style="float:left;border:0;padding:0;">
+                 
+    <!-- Keyvisual -->
+        <div style="margin-bottom: 20px;">
+            
+            <!-- Login -->
+            <div id="ctl00_ContentPlaceHolder1_LoginWidget" style="float:left;width:960px;">
+                
+<!-- Login -->
+
+<a id="ctl00_ContentPlaceHolder1_Logincontrol1_SmaIdLoginButton" href="javascript:WebForm_DoPostBackWithOptions(new WebForm_PostBackOptions(&quot;ctl00$ContentPlaceHolder1$Logincontrol1$SmaIdLoginButton&quot;, &quot;&quot;, true, &quot;&quot;, &quot;&quot;, false, true))"><img id="ctl00_ContentPlaceHolder1_Logincontrol1_SmaIdLoginImg" src="../Images/img/SMA_ID_Login_EN.png" /></a>
+
+<input type="hidden" name="ClientScreenWidth" id="ClientScreenWidth" value="" />
+<input type="hidden" name="ClientScreenHeight" id="ClientScreenHeight" value="" />
+<input type="hidden" name="ClientScreenAvailWidth" id="ClientScreenAvailWidth" value="" />
+<input type="hidden" name="ClientScreenAvailHeight" id="ClientScreenAvailHeight" value="" />
+<input type="hidden" name="ClientWindowInnerWidth" id="ClientWindowInnerWidth" value="" />
+<input type="hidden" name="ClientWindowInnerHeight" id="ClientWindowInnerHeight" value="" />
+<input type="hidden" name="ClientBrowserVersion" id="ClientBrowserVersion" value="" />
+<input type="hidden" name="ClientAppVersion" id="ClientAppVersion" value="" />
+<input type="hidden" name="ClientAppName" id="ClientAppName" value="" />
+<input type="hidden" name="ClientLanguage" id="ClientLanguage" value="" />
+<input type="hidden" name="ClientPlatform" id="ClientPlatform" value="" />
+<input type="hidden" name="ClientUserAgent" id="ClientUserAgent" value="" />
+
+<script type="text/javascript">
+    $(document).ready(function () {
+        $('#ClientScreenWidth').val(screen.width);
+        $('#ClientScreenHeight').val(screen.height);
+        $('#ClientScreenAvailWidth').val(screen.availWidth);
+        $('#ClientScreenAvailHeight').val(screen.availHeight);
+        $('#ClientWindowInnerWidth').val(window.innerWidth);
+        $('#ClientWindowInnerHeight').val(window.innerHeight);
+        //$('#ClientBrowserVersion').val(navigator.appVersion);
+        $('#ClientAppVersion').val(navigator.appVersion);
+        $('#ClientAppName').val(navigator.appName);
+        $('#ClientLanguage').val(navigator.language);
+        $('#ClientPlatform').val(navigator.platform);
+        $('#ClientUserAgent').val(navigator.userAgent);
+    });
+</script>
+ 
+            </div>
+            <div style="clear:left;"></div>
+        </div>
+        <div style="width:960px;">
+        <!-- Banner -->
+        <div style="float:left; width:225px; margin-right:20px;">
+            
+            
+            
+            
+            <a id="ctl00_ContentPlaceHolder1_EnergyApp_Banner" href="https://www.sma.de/en/products/apps-software/sma-energy-app.html" target="_blank"><img src="../Images/img/ENERGY_App_EN.png" alt="" /></a>
+        </div>
+        <div style="float:left; width:225px; margin-right:20px">
+            
+            
+            <a id="ctl00_ContentPlaceHolder1_HyperLinkEnnexOs" href="https://www.sma.de/en/products/monitoring-control/sunny-portal#t01" target="_blank"><img src="../Images/img/ennexOS_EN.png" alt="" /></a>
+        </div>
+        <div style="float:left; width:225px; margin-right:20px;">
+            
+            
+            <a id="ctl00_ContentPlaceHolder1_HyperLinkPublicPlants" href="../Templates/PublicPagesPlantList.aspx"><img src="../Images/img/freiganlagen_en.jpg" alt="" /></a>
+        </div>
+        <div style="float:left; width:225px;">
+            <a id="ctl00_ContentPlaceHolder1_HyperLinkHoManSetup" href="../register"><img src="../Images/img/HoManSetup.en-us.png" alt="" /></a>
+        </div>
+        
+        
+        
+        
+        
+        
+        
+        
+        <div style="clear:left;padding-top:20px;">
+            
+            
+        </div>
+    </div>
+    <input type="hidden" name="ctl00$ContentPlaceHolder1$hiddenLanguage" id="hiddenLanguage" value="en-us" />
+
+<script>
+    (function () {
+        var counter = 0;
+        var bannerArray = ["#SPBanner"];
+        if (("cs-cz,de-de,el-gr,en-gb,en-us,es-es,fr-fr,it-it,nl-nl,pl-pl,pt-pt").indexOf($('#hiddenLanguage').val()) >= 0) {
+            //bannerArray.push("#ProPackageBanner");
+        }
+        bannerArray.push("#HyperLinkHoManBanner", "#HyperLinkWebConBanner", "#SdWebBanner");
+
+        function switchBanners() {
+            $(bannerArray[counter % bannerArray.length]).fadeOut(1000);
+            $(bannerArray[(counter + 1) % bannerArray.length]).fadeIn(1000);
+            counter++;
+            setTimeout(switchBanners, 5000);
+        }
+
+        $(function () {
+            setTimeout(switchBanners, 3000);
+        });
+    })();
+</script>
+
+
+                </div>
+                <hr />
+            </div>
+            <br class="statusbarMargin" />
+            <div id="statusbar">
+                <span id="statusbarLoading">		            
+                    <img src="../Images/loading.gif" width="62" height="23" alt="Loading" />
+                </span>
+                <span id="statusbarDesc">
+                
+© 2025 SMA Solar Technology AG
+    &nbsp;&nbsp;|&nbsp;&nbsp;
+    <a id="ctl00_HeaderNavigationMenuControl_HOME" href="javascript:__doPostBack(&#39;ctl00$HeaderNavigationMenuControl$HOME&#39;,&#39;&#39;)">Home</a>
+    &nbsp;&nbsp;|&nbsp;&nbsp;
+    <a id="ctl00_HeaderNavigationMenuControl_INFO" href="javascript:__doPostBack(&#39;ctl00$HeaderNavigationMenuControl$INFO&#39;,&#39;&#39;)">Information</a>
+    &nbsp;&nbsp;|&nbsp;&nbsp;
+    <a id="ctl00_HeaderNavigationMenuControl_MANUALS_HOMAN" href="javascript:__doPostBack(&#39;ctl00$HeaderNavigationMenuControl$MANUALS_HOMAN&#39;,&#39;&#39;)">User manuals</a>
+    &nbsp;&nbsp;|&nbsp;&nbsp;
+    
+    <a id="ctl00_HeaderNavigationMenuControl_LinkFAQ" href="https://my.sma-service.com/" target="_blank">FAQ</a>
+    &nbsp;&nbsp;|&nbsp;&nbsp;
+    <a id="ctl00_HeaderNavigationMenuControl_TERMS_AND_CONDITIONS" href="javascript:__doPostBack(&#39;ctl00$HeaderNavigationMenuControl$TERMS_AND_CONDITIONS&#39;,&#39;&#39;)">Terms of Use</a>
+    &nbsp;&nbsp;|&nbsp;&nbsp;
+    <a id="ctl00_HeaderNavigationMenuControl_DATA_PROTECTION_DECLARATION" href="javascript:__doPostBack(&#39;ctl00$HeaderNavigationMenuControl$DATA_PROTECTION_DECLARATION&#39;,&#39;&#39;)">Data protection declaration</a>
+     &nbsp;&nbsp;|&nbsp;&nbsp;
+    <a id="ctl00_HeaderNavigationMenuControl_CONTACT" href="javascript:__doPostBack(&#39;ctl00$HeaderNavigationMenuControl$CONTACT&#39;,&#39;&#39;)">Legal Notice</a>
+
+
+
+                </span>
+            </div>
+            <div id="MouseTitleDiv" style="position:absolute; top:0px; left:0px; display:none;"></div>
+        
+
+<script type="text/javascript">
+//<![CDATA[
+$('#ClientBrowserVersion').val('68');//]]>
+</script>
+</form>
+        
+        <noscript>
+            <table cellpadding="0" cellspacing="0" class="ShadowBoxOuterFrame" id="Table1" style="z-index: 9999">
+                <tr>
+                    <td align="center" valign="middle">
+                        <table cellpadding="0" cellspacing="0" class="ShadowBoxInnerFrame">
+                            <tr>
+                                <td class="ShadowBoxCloseButtonRow" colspan="3"></td>
+                            </tr>
+                            <tr>
+                                <td class="ShadowBoxTopLeft"><img height="0" id="Img9" src="~/Tools/images/shadowbox/spacer.gif" width="0"></td>
+                                <td class="ShadowBoxTop"><img height="0" id="Img10" src="~/Tools/images/shadowbox/spacer.gif" width="0"></td>
+                                <td class="ShadowBoxTopRight"><img height="0" id="Img11" src="~/Tools/images/shadowbox/spacer.gif" width="0"></td>
+                            </tr>
+                            <tr>
+                                <td class="ShadowBoxLeft"><img height="0" id="Img12" src="~/Tools/images/shadowbox/spacer.gif" width="0"></td>
+                                <td class="ShadowBoxContent">
+                                    <div class="hasGrid" id="Div1" style="text-align:left; width:500px; margin-right:0px;">
+                                        <strong>Your Browser does not support JavaScript!</strong><br>
+                                        JavaScript is required to use Sunny Portal. Enable JavaScript your browsersettings and reload this Website to try again.<br>
+                                        <br>
+                                        <strong>Ihr Internetbrowser unterstützt JavaScript nicht!</strong><br>
+                                        JavaScript wird für die Verwendung von Sunny Portal benötigt. Aktivieren Sie JavaScript in den Einstellungen Ihres Internetbrowsers und aktualisieren Sie die Ansicht dieser Internetseite.
+                                    </div>
+                                </td>
+                                <td class="ShadowBoxRight"><img height="0" id="Img13" src="~/Tools/images/shadowbox/spacer.gif" width="0"></td>
+                            </tr>
+                            <tr>
+                                <td class="ShadowBoxBottomLeft"><img height="0" id="Img14" src="~/Tools/images/shadowbox/spacer.gif" width="0"></td>
+                                <td class="ShadowBoxBottom"><img height="0" id="Img15" src="~/Tools/images/shadowbox/spacer.gif" width="0"></td>
+                                <td class="ShadowBoxBottomRight"><img height="0" id="Img16" src="~/Tools/images/shadowbox/spacer.gif" width="0"></td>
+                            </tr>
+                        </table>
+                    </td>
+                </tr>
+            </table>
+        </noscript>
+    </body>
 </html>

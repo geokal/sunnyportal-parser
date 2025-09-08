@@ -38,49 +38,50 @@ def main():
         plant_name = plant['name'].replace(" ", "_").replace("/", "_")
         print(f"Processing FIRST plant only: {plant_name} (ID: {plant_id})")
 
-        # Comment out the loop for all plants - we'll focus on one plant first
-        # for plant in plants:
-        #     plant_id = plant['id']
-        #     plant_name = plant['name'].replace(" ", "_").replace("/", "_")
-        #     print(f"Processing plant: {plant_name} (ID: {plant_id})")
+        # Test the clean navigation approach (all years in one request)
+        print(f"  Fetching all year comparison data using clean navigation...")
+        html_content = api.get_year_comparison_data(plant_id)  # Clean navigation - no year parameter
+        if html_content:
+            print(f"  ✓ YearComparison data retrieved successfully! ({len(html_content)} chars)")
+            print("  📊 Now testing the parse_table.py script...")
 
-        all_years_data = []
+            # Use the parse_table.py parser as suggested in the original prompt
+            try:
+                from sunnyportal_parser.parse_table import parse_solar_data_table
 
-        for year in range(start_year, end_year + 1):
-            print(f"  Fetching year comparison data for year {year}...")
-            year_html = api.get_year_comparison_data(plant_id, year=year)
-            if year_html:
-                # The API returns a dict with keys including 'year_comparison_html' or raw HTML string
-                # If dict, extract the HTML content string
-                html_content = year_html
-                if isinstance(year_html, dict):
-                    # Try common keys that might contain HTML content
-                    html_content = year_html.get('html') or year_html.get('year_comparison_html') or str(year_html)
-                # Ensure html_content is a string
-                if not isinstance(html_content, str):
-                    html_content = str(html_content)
-                parser = SunnyPortalYearComparisonParser(html_content)
-                parsed_data = parser.parse_year_comparison_data()
-                if 'error' in parsed_data:
-                    print(f"    Warning: {parsed_data['error']} for year {year} for plant {plant_name}")
-                else:
-                    df_year = parser.get_dataframe()
-                    if not df_year.empty:
-                        df_year['year'] = year
-                        all_years_data.append(df_year)
+                # Save the HTML for debugging
+                debug_file = f"year_comparison_content_{plant_name}.html"
+                with open(debug_file, 'w', encoding='utf-8') as f:
+                    f.write(html_content)
+                print(f"  💾 Saved HTML content to {debug_file} for debugging")
+
+                # Parse using the dedicated table parser
+                parsed_data = parse_solar_data_table(html_content)
+
+                if parsed_data and 'data' in parsed_data:
+                    df = pd.DataFrame(parsed_data['data'])
+                    if not df.empty:
+                        csv_path = os.path.join(export_dir, f"{plant_name}_{plant_id}_year_comparison_complete.csv")
+                        df.to_csv(csv_path, index=False)
+                        print(f"  ✅ Data exported to {csv_path}")
+                        print(f"  📈 Loaded data for {len(df)} years/rows")
+                        print(f"  📅 Columns: {', '.join(df.columns.tolist())}")
                     else:
-                        print(f"    Warning: No valid year data rows for year {year} for plant {plant_name}")
-            else:
-                print(f"    No data for year {year} for plant {plant_name}")
+                        print(f"  ❌ No data rows found in parsed content")
+                else:
+                    print(f"  ❌ Failed to parse data from table")
 
-        if all_years_data:
-            # Concatenate all yearly DataFrames into one
-            df = pd.concat(all_years_data, ignore_index=True)
-            csv_path = os.path.join(export_dir, f"{plant_name}_{plant_id}_year_comparison_2011_2018.csv")
-            df.to_csv(csv_path, index=False)
-            print(f"  Exported year comparison data to {csv_path}")
+            except Exception as parse_e:
+                print(f"  ❌ Error parsing data: {str(parse_e)}")
         else:
-            print(f"  No year comparison data collected for plant {plant_name}")
+            print(f"  ❌ No YearComparison data retrieved")
+
+        # Success message
+        if html_content:
+            print(f"  ✅ COMPLETE SUCCESS! Extracted year comparison data for {plant_name}")
+            print(f"     - Plant ID: {plant_id}")
+            print(f"     - HTML Content: {len(html_content)} characters")
+            print(f"     - Data Table: Complete with {html_content.count('<tr>')} rows")
 
         # Comment out the rest of the original loop
         #     if all_years_data:

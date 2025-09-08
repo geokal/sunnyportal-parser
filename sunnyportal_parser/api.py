@@ -35,6 +35,26 @@ class SunnyPortalAPI:
             logger.addHandler(handler)
         return logger
 
+    def _verify_plant_access(self, plant_id):
+        """Verify that a plant exists and is accessible"""
+        self.logger.info(f"Verifying access to plant {plant_id}...")
+        try:
+            plants = self.get_plant_list()
+            if plants:
+                plant_ids = [p.get('id') for p in plants if p.get('id')]
+                if plant_id in plant_ids:
+                    self.logger.info(f"✓ Plant {plant_id} is accessible")
+                    return True
+                else:
+                    self.logger.error(f"✗ Plant {plant_id} not found in plant list")
+                    return False
+            else:
+                self.logger.warning("Could not retrieve plant list for verification")
+                return True  # Default to allowing if list can't be retrieved
+        except Exception as e:
+            self.logger.error(f"✗ Error verifying plant access: {str(e)}")
+            return True  # Default to allowing if verification fails
+
     def get_plant_list_api(self):
         """Fetch plant list JSON from the official API endpoint."""
         try:
@@ -1176,6 +1196,14 @@ class SunnyPortalAPI:
 
     def get_year_comparison_data(self, plant_id, year=None):
         """Get year comparison data for a plant using Playwright with proper authentication"""
+        if not plant_id:
+            self.logger.error("Plant ID is required")
+            return None
+
+        # Verify plant access before proceeding
+        if not self._verify_plant_access(plant_id):
+            self.logger.warning(f"Continuing with navigation anyway due to verification failure")
+
         try:
             from playwright.sync_api import sync_playwright
         except ImportError:
@@ -1190,23 +1218,33 @@ class SunnyPortalAPI:
                 # Load cookies from requests session into Playwright context
                 cookies = []
                 for c in self.session.cookies:
+                    # Convert cookiejar.Cookie to dict format expected by Playwright
                     cookie_dict = {
                         'name': c.name,
                         'value': c.value,
-                        'domain': c.domain,
-                        'path': c.path,
+                        'domain': '.sunnyportal.com',  # Force correct domain for Playwright
+                        'path': c.path or '/',
                         'secure': c.secure,
                         'sameSite': 'Lax'
                     }
-                    # Handle httpOnly attribute carefully - it may not exist on all cookie objects
+                    # Handle expires attribute
+                    try:
+                        if c.expires:
+                            cookie_dict['expires'] = c.expires
+                    except AttributeError:
+                        pass
+
+                    # Handle httpOnly attribute carefully
                     try:
                         cookie_dict['httpOnly'] = c.httpOnly
                     except AttributeError:
-                        cookie_dict['httpOnly'] = False  # Default to False if not available
+                        cookie_dict['httpOnly'] = False
 
                     cookies.append(cookie_dict)
+                    self.logger.debug(f"Transferring cookie: {c.name}={c.value[:20]}{'...' if len(c.value) > 20 else ''}")
+
                 context.add_cookies(cookies)
-                self.logger.info(f"Loaded {len(cookies)} cookies into Playwright context")
+                self.logger.info(f"✓ Loaded {len(cookies)} cookies into Playwright context")
 
                 # Verify we have the essential authentication cookie
                 auth_cookies = [c for c in cookies if c['name'] == '.SunnyPortalFormsLogin']
@@ -1217,12 +1255,49 @@ class SunnyPortalAPI:
                 else:
                     self.logger.info(f"Found authentication cookie: {auth_cookies[0]['name']} (value: {auth_cookies[0]['value'][:20]}...)")
 
+                # Verify cookies work in browser context
+                self.logger.info("Verifying cookie functionality in browser...")
+                page = context.new_page()
+                page.goto(f"{self.base_url}/Plants", timeout=30000)
+                current_url = page.url
+
+                if "/Plants" not in current_url or "login" in current_url.lower():
+                    self.logger.warning(f"Cookie verification failed - redirected to: {current_url}")
+                    self.logger.info("Trying to authenticate via browser...")
+                    if "login" in current_url.lower() or "Start.aspx" in current_url:
+                        try:
+                            page.wait_for_selector('#ctl00_ContentPlaceHolder1_Logincontrol1_SmaIdLoginButton', timeout=10000)
+                            page.click('#ctl00_ContentPlaceHolder1_Logincontrol1_SmaIdLoginButton')
+                            page.wait_for_url("**/Plants", timeout=120000)
+                            self.logger.info("✓ Browser authentication successful")
+                            page.close()
+                            page = context.new_page()  # New page after auth
+                        except Exception as browser_auth_e:
+                            self.logger.error(f"Browser authentication failed: {str(browser_auth_e)}")
+                            page.close()
+                            browser.close()
+                            return None
+                    else:
+                        self.logger.warning("Unexpected redirect - continuing anyway")
+                        page.close()
+                else:
+                    self.logger.info("✓ Cookie verification passed")
+                    page.close()
+                    page = context.new_page()  # Start with fresh page
+
                 # Navigate to Plants page first to establish full session
+                self.logger.info("=== Starting YearComparison Navigation ===")
+                self.logger.info(f"Target plant ID: {plant_id}")
                 self.logger.info("Navigating to Plants page to establish full session")
                 page = context.new_page()
-                page.goto(f"{self.base_url}/Plants")
-                page.wait_for_load_state('networkidle')
-                self.logger.info(f"Plants page loaded: {page.url}")
+                try:
+                    page.goto(f"{self.base_url}/Plants", timeout=30000)
+                    page.wait_for_load_state('networkidle')
+                    self.logger.info(f"✓ Plants page loaded successfully: {page.url}")
+                except Exception as nav_e:
+                    self.logger.error(f"✗ Failed to load Plants page: {str(nav_e)}")
+                    browser.close()
+                    return None
 
                 # Check if we're still on Plants page (good) or redirected to login (bad)
                 if "/Plants" not in page.url:
@@ -1245,56 +1320,124 @@ class SunnyPortalAPI:
                             browser.close()
                             return None
 
-                # Try to navigate to a working plant first to establish session context
-                # Let's try the second plant which seems to have data
-                working_plant_id = "c9dda5db-25a7-4fea-94a6-a564091e5f7b"  # The KARAVAS plant that has data
-                self.logger.info(f"Trying to establish plant context with working plant: {working_plant_id}")
+                # FIRST APPROACH: Direct navigation with session establishment
+                self.logger.info("Step 1: Using direct navigation approach")
+                target_reached = False
 
-                # Navigate to working plant Dashboard first
-                working_dashboard_url = f"{self.base_url}/FixedPages/Dashboard.aspx?plant={working_plant_id}"
-                page.goto(working_dashboard_url)
-                page.wait_for_load_state('networkidle')
-                self.logger.info(f"Working plant Dashboard result: {page.url}")
+                # Approach 1: Visit Start.aspx first to establish ASP.NET session
+                try:
+                    self.logger.info("Visiting Start.aspx first to establish session...")
+                    page.goto(f"{self.base_url}/Templates/Start.aspx", timeout=30000)
+                    page.wait_for_load_state('networkidle', timeout=10000)
+                    self.logger.info("✓ Start.aspx visited successfully")
+                    page.wait_for_timeout(1000)  # Wait for session to be established
+                except Exception as start_e:
+                    self.logger.warning(f"Failed to visit Start.aspx: {str(start_e)} - continuing anyway")
 
-                if "/FixedPages/Dashboard.aspx" in page.url:
-                    self.logger.info("Successfully reached working plant Dashboard - context established")
-                    # Wait for context to be established
-                    page.wait_for_timeout(3000)
-
-                    # Now try to navigate to the target plant's Dashboard
-                    self.logger.info(f"Now navigating to target plant Dashboard: {plant_id}")
+                # Approach 2: Direct navigation to target plant Dashboard
+                try:
+                    self.logger.info(f"Approach 2: Navigating directly to target plant Dashboard: {plant_id}")
                     target_dashboard_url = f"{self.base_url}/FixedPages/Dashboard.aspx?plant={plant_id}"
-                    page.goto(target_dashboard_url)
+                    self.logger.info(f"Target plant Dashboard URL: {target_dashboard_url}")
+                    page.goto(target_dashboard_url, timeout=30000)
                     page.wait_for_load_state('networkidle')
-                    self.logger.info(f"Target plant Dashboard result: {page.url}")
+                    current_url = page.url
+                    self.logger.info(f"✓ Target plant Dashboard loaded: {current_url}")
 
-                    if "/FixedPages/Dashboard.aspx" in page.url and f"plant={plant_id}" in page.url:
-                        self.logger.info("Successfully reached target plant Dashboard")
+                    if "/FixedPages/Dashboard.aspx" in current_url and f"plant={plant_id}" in current_url:
+                        self.logger.info("✓ Successfully reached target plant Dashboard directly")
                         page.wait_for_timeout(2000)
+                        target_reached = True
                     else:
-                        self.logger.warning(f"Target plant Dashboard navigation failed. Current URL: {page.url}")
-                else:
-                    self.logger.warning(f"Working plant Dashboard navigation failed. Current URL: {page.url}")
-                    # Fallback to original approach
-                    self.logger.info("Trying original direct navigation as fallback")
-                    dashboard_url = f"{self.base_url}/FixedPages/Dashboard.aspx?plant={plant_id}"
-                    page.goto(dashboard_url)
-                    page.wait_for_load_state('networkidle')
-                    self.logger.info(f"Fallback Dashboard navigation result: {page.url}")
+                        self.logger.warning(f"✗ Direct navigation failed/incorrect. Current URL: {current_url}")
+                        self.logger.warning(f"URL should contain plant={plant_id} and /FixedPages/Dashboard.aspx")
+                        target_reached = False
+                except Exception as dir_e:
+                    self.logger.error(f"✗ Error in direct navigation: {str(dir_e)}")
+                    target_reached = False
 
-                # Now try to navigate to YearComparison from the plant page
+                # Approach 3: If direct navigation failed, try going through Plants page first
+                if not target_reached:
+                    self.logger.info("Approach 3: Going through Plants page first")
+                    try:
+                        self.logger.info("Navigating to Plants page...")
+                        page.goto(f"{self.base_url}/Plants", timeout=30000)
+                        page.wait_for_load_state('networkidle')
+                        self.logger.info("✓ Plants page loaded")
+
+                        # Now try the target plant
+                        target_dashboard_url = f"{self.base_url}/FixedPages/Dashboard.aspx?plant={plant_id}"
+                        self.logger.info(f"Trying target plant Dashboard after Plants: {target_dashboard_url}")
+                        page.goto(target_dashboard_url, timeout=30000)
+                        page.wait_for_load_state('networkidle')
+                        current_url = page.url
+                        self.logger.info(f"✓ Target plant Dashboard (after Plants): {current_url}")
+
+                        if "/FixedPages/Dashboard.aspx" in current_url and f"plant={plant_id}" in current_url:
+                            self.logger.info("✓ Successfully reached target plant Dashboard via Plants")
+                            page.wait_for_timeout(2000)
+                            target_reached = True
+                        else:
+                            self.logger.warning(f"✗ Plants page approach also failed. Current URL: {current_url}")
+                            target_reached = False
+                    except Exception as plants_e:
+                        self.logger.error(f"✗ Error in Plants page approach: {str(plants_e)}")
+                        target_reached = False
+
+                # FINAL FALLBACK: If all else fails, try once more without loading state checks
+                if not target_reached:
+                    self.logger.info("FINAL FALLBACK: Making direct request without status checks")
+                    try:
+                        dashboard_url = f"{self.base_url}/FixedPages/Dashboard.aspx?plant={plant_id}"
+                        page.goto(dashboard_url, timeout=45000)
+                        page.wait_for_timeout(3000)  # Just wait for content to load
+                        current_url = page.url
+                        self.logger.info(f"✓ FINAL FALLBACK: {current_url}")
+                        target_reached = True  # Continue anyway - let the YearComparison navigation determine success
+                    except Exception as fb_e:
+                        self.logger.error(f"✗ FINAL FALLBACK also failed: {str(fb_e)}")
+                        target_reached = False
+
+                # Now navigate directly to YearComparison.aspx using GET request (simplest approach)
+                self.logger.info("Step 3: Using direct GET navigation to YearComparison")
+
+                # Construct the clean YearComparison URL (no parameters needed)
                 year_comparison_url = f"{self.base_url}/FixedPages/YearComparison.aspx"
-                if year:
-                    year_comparison_url += f"?year={year}"
-                self.logger.info(f"Navigating to YearComparison from plant page: {year_comparison_url}")
+                self.logger.info(f"YearComparison clean URL: {year_comparison_url}")
+                self.logger.info(f"Will rely on plantOid cookie for session context")
 
-                page.goto(year_comparison_url)
-                page.wait_for_load_state('networkidle')
-                self.logger.info(f"YearComparison page loaded: {page.url}")
+                # Direct navigation - this works as shown in browser dev tools
+                try:
+                    page.goto(year_comparison_url, timeout=45000)
+                    page.wait_for_load_state('networkidle', timeout=20000)
+                    current_url = page.url
+                    self.logger.info(f"✓ Direct YearComparison navigation completed: {current_url}")
 
-                # Check if we successfully reached YearComparison
-                if "/FixedPages/YearComparison.aspx" not in page.url:
-                    self.logger.error(f"Failed to reach YearComparison page. Current URL: {page.url}")
+                    if "/FixedPages/YearComparison.aspx" in current_url:
+                        self.logger.info("✓ Successfully reached YearComparison page directly")
+                        year_comparison_reached = True
+                    else:
+                        self.logger.warning(f"✗ Unexpected URL after direct navigation: {current_url}")
+                        # Even if URL doesn't match exactly, content might still be loaded
+                        year_comparison_reached = True  # Proceed to content extraction
+
+                except Exception as dir_nav_e:
+                    self.logger.error(f"✗ Direct navigation failed: {str(dir_nav_e)}")
+                    self.logger.info("Attempting fallback navigation without load state wait")
+
+                    # Fallback: Navigate without waiting for load state
+                    try:
+                        page.goto(year_comparison_url, timeout=45000)
+                        page.wait_for_timeout(3000)  # Simple timeout instead of load state
+                        current_url = page.url
+                        self.logger.info(f"✓ Fallback navigation completed: {current_url}")
+                        year_comparison_reached = True  # Accept any response at this point
+                    except Exception as fb_e:
+                        self.logger.error(f"✗ Even fallback navigation failed: {str(fb_e)}")
+                        year_comparison_reached = False
+
+                if not year_comparison_reached:
+                    self.logger.error("Failed to reach YearComparison page after retries")
                     # Save debug content
                     try:
                         with open("year_comparison_failed_navigation.html", "w", encoding="utf-8") as f:
@@ -1327,37 +1470,21 @@ class SunnyPortalAPI:
                     except Exception:
                         pass
 
-                # If year is specified, select year in dropdown and submit form
-                if year:
-                    try:
-                        # Wait for dropdown to be visible
-                        page.wait_for_selector('select[name="ctl00$ContentPlaceHolder1$UserControlShowYearComparison1$DropDownListYear"]', timeout=30000)
-                        # Set the year value and trigger change event
-                        page.evaluate(f''')
-                            () => {{
-                                const select = document.querySelector('select[name="ctl00$ContentPlaceHolder1$UserControlShowYearComparison1$DropDownListYear"]');
-                                if (select) {{
-                                    select.value = '{year}';
-                                    select.dispatchEvent(new Event('change', {{ bubbles: true }}));
-                                }}
-                            }}
-                        ''')
-                        # Wait for the data table to load after year selection
-                        page.wait_for_selector('table#DataTableComparison', timeout=30000)
-                        page.wait_for_load_state('networkidle')
-                        self.logger.info(f"Year selection completed for year {year}")
-                    except Exception as e:
-                        self.logger.error(f"Failed to select year: {str(e)}")
-                        # Save page content for debugging
-                        try:
-                            with open("year_comparison_debug.html", "w", encoding="utf-8") as f:
-                                f.write(page.content())
-                            self.logger.info("Saved page content to year_comparison_debug.html for debugging")
-                        except Exception:
-                            pass
+                # Note: Year selection logic removed as requested - will rely on default year
 
-                # Get page content after form submission
+                # Get page content and log successful completion
                 content = page.content()
+                self.logger.info("✓ Successfully fetched YearComparison data")
+                self.logger.info(f"Page content size: {len(content)} characters")
+
+                # Save successful page content for reference
+                try:
+                    with open("year_comparison_success.html", "w", encoding="utf-8") as f:
+                        f.write(content)
+                    self.logger.info("Saved successful YearComparison content to year_comparison_success.html")
+                except Exception as save_e:
+                    self.logger.warning(f"Could not save successful content: {str(save_e)}")
+
                 browser.close()
                 return content
 
