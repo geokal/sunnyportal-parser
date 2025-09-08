@@ -116,3 +116,83 @@ PS. After you land on the /Plants i would manually click on of the six plants fo
 
 
 
+```
+uv run python main.py
+2025-09-08 10:56:10,467 - SunnyPortalAPI - INFO - Loaded 16 cookies from cookies.json
+2025-09-08 10:56:11,417 - SunnyPortalAPI - INFO - Logged in using existing cookies
+2025-09-08 10:56:11,686 - SunnyPortalAPI - INFO - Successfully fetched plant list from API
+2025-09-08 10:56:11,686 - SunnyPortalAPI - INFO - Successfully retrieved plant list from API after login.
+Found 6 plants.
+Processing FIRST plant only: 1..T_MECASOLAR_2AXIS_DEXAMENI (ID: 4cbc0e79-03ee-4e08-ad1c-c82e07128c00)
+  Fetching all year comparison data using clean navigation...
+2025-09-08 10:56:11,686 - SunnyPortalAPI - INFO - Verifying access to plant 4cbc0e79-03ee-4e08-ad1c-c82e07128c00...
+2025-09-08 10:56:11,788 - SunnyPortalAPI - INFO - Successfully fetched plant list from API
+2025-09-08 10:56:11,788 - SunnyPortalAPI - INFO - Successfully retrieved plant list from API after login.   
+2025-09-08 10:56:11,788 - SunnyPortalAPI - INFO - ✓ Plant 4cbc0e79-03ee-4e08-ad1c-c82e07128c00 is accessible
+2025-09-08 10:56:16,825 - SunnyPortalAPI - INFO - ✓ Loaded 17 cookies into Playwright context
+2025-09-08 10:56:16,825 - SunnyPortalAPI - INFO - Found authentication cookie: .SunnyPortalFormsLogin (value: 9D0A63D61A9D200B5941...)
+2025-09-08 10:56:16,825 - SunnyPortalAPI - INFO - Verifying cookie functionality in browser...
+2025-09-08 10:56:20,271 - SunnyPortalAPI - INFO - ✓ Cookie verification passed
+2025-09-08 10:56:21,951 - SunnyPortalAPI - INFO - === Starting YearComparison Navigation ===
+2025-09-08 10:56:21,952 - SunnyPortalAPI - INFO - Target plant ID: 4cbc0e79-03ee-4e08-ad1c-c82e07128c00
+2025-09-08 10:56:21,953 - SunnyPortalAPI - INFO - Navigating to Plants page to establish full session  
+2025-09-08 10:56:25,048 - SunnyPortalAPI - INFO - ✓ Plants page loaded successfully: https://www.sunnyportal.com/Plants
+2025-09-08 10:56:25,048 - SunnyPortalAPI - INFO - Step 1: Using direct navigation approach
+2025-09-08 10:56:25,048 - SunnyPortalAPI - INFO - Visiting Start.aspx first to establish session...
+2025-09-08 10:56:27,373 - SunnyPortalAPI - INFO - ✓ Start.aspx visited successfully
+2025-09-08 10:56:28,387 - SunnyPortalAPI - INFO - Approach 2: Navigating directly to target plant Dashboard: 4cbc0e79-03ee-4e08-ad1c-c82e07128c00
+2025-09-08 10:56:28,387 - SunnyPortalAPI - INFO - Target plant Dashboard URL: https://www.sunnyportal.com/FixedPages/Dashboard.aspx?plant=4cbc0e79-03ee-4e08-ad1c-c82e07128c00
+2025-09-08 10:56:29,614 - SunnyPortalAPI - INFO - ✓ Target plant Dashboard loaded: https://www.sunnyportal.com/Plants
+2025-09-08 10:56:29,614 - SunnyPortalAPI - WARNING - ✗ Direct navigation failed/incorrect. Current URL: https://www.sunnyportal.com/Plants 
+2025-09-08 10:56:29,614 - SunnyPortalAPI - WARNING - URL should contain plant=4cbc0e79-03ee-4e08-ad1c-c82e07128c00 and /FixedPages/Dashboard.aspx
+2025-09-08 10:56:29,614 - SunnyPortalAPI - INFO - Approach 3: Going through Plants page first
+2025-09-08 10:56:29,614 - SunnyPortalAPI - INFO - Navigating to Plants page...
+2025-09-08 10:56:30,513 - SunnyPortalAPI - INFO - ✓ Plants page loaded
+2025-09-08 10:56:30,513 - SunnyPortalAPI - INFO - Trying target plant Dashboard after Plants: https://www.sunnyportal.com/FixedPages/Dashboard.aspx?plant=4cbc0e79-03ee-4e08-ad1c-c82e07128c00
+2025-09-08 10:56:31,485 - SunnyPortalAPI - INFO - ✓ Target plant Dashboard (after Plants): https://www.sunnyportal.com/Plants
+2025-09-08 10:56:31,485 - SunnyPortalAPI - WARNING - ✗ Plants page approach also failed. Current URL: https://www.sunnyportal.com/Plants
+2025-09-08 10:56:31,485 - SunnyPortalAPI - INFO - FINAL FALLBACK: Making direct request without status checks
+2025-09-08 10:56:34,781 - SunnyPortalAPI - INFO - ✓ FINAL FALLBACK: https://www.sunnyportal.com/Plants
+2025-09-08 10:56:34,781 - SunnyPortalAPI - INFO - Step 3: Using direct GET navigation to YearComparison
+2025-09-08 10:56:34,781 - SunnyPortalAPI - INFO - YearComparison clean URL: https://www.sunnyportal.com/FixedPages/YearComparison.aspx     
+2025-09-08 10:56:34,781 - SunnyPortalAPI - INFO - Will rely on plantOid cookie for session context
+2025-09-08 10:56:35,727 - SunnyPortalAPI - INFO - ✓ Direct YearComparison navigation completed: https://www.sunnyportal.com/Plants
+2025-09-08 10:56:35,727 - SunnyPortalAPI - WARNING - ✗ Unexpected URL after direct navigation: https://www.sunnyportal.com/Plants
+2025-09-08 10:56:35,727 - SunnyPortalAPI - INFO - Waiting for YearComparison page data to load...
+2025-09-08 10:56:50,736 - SunnyPortalAPI - WARNING - Could not verify YearComparison data loaded: Page.wait_for_selector: Timeout 15000ms exceeded.
+Call log:
+  - waiting for locator("span#ctl00_ContentPlaceHolder1_UserControlShowYearComparison1_ChannelLabel") to be visible
+
+2025-09-08 10:56:50,736 - SunnyPortalAPI - INFO - Saved YearComparison page content to year_comparison_page_debug.html for debugging
+2025-09-08 10:56:50,762 - SunnyPortalAPI - INFO - ✓ Successfully fetched YearComparison data
+2025-09-08 10:56:50,762 - SunnyPortalAPI - INFO - Page content size: 21181 characters
+2025-09-08 10:56:50,768 - SunnyPortalAPI - INFO - Saved successful YearComparison content to year_comparison_success.html
+  ✓ YearComparison data retrieved successfully! (21181 chars)
+  📊 Now testing the parse_table.py script...
+Headers: []
+['', 'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December', 'Total']
+['2010', '', '', '', '', '', '', '', '', '', '', '', '4.37', '4.37']
+['2011', '7.37', '6.98', '10.50', '11.41', '13.42', '20.90', '23.36', '20.09', '17.34', '12.02', '8.07', '10.13', '161.58']
+['2012', '6.66', '7.22', '12.81', '16.26', '18.35', '19.34', '12.20', '', '6.96', '9.62', '5.69', '3.25', '118.36']
+['2013', '5.76', '6.41', '9.58', '11.97', '', '', '2.02', '19.54', '16.66', '8.72', '6.49', '4.57', '91.72']
+['2014', '9.10', '8.91', '12.94', '15.54', '18.41', '20.04', '20.86', '18.45', '14.43', '12.68', '7.56', '8.88', '167.81']
+['2015', '7.85', '3.01', '14.12', '16.39', '19.85', '18.39', '21.45', '20.52', '16.06', '11.57', '11.70', '8.35', '169.28']
+['2016', '7.08', '11.82', '14.30', '19.03', '17.32', '19.33', '19.53', '18.82', '14.62', '13.36', '10.53', '7.43', '173.16']
+['2017', '8.15', '8.85', '12.75', '17.07', '18.04', '21.55', '21.58', '19.48', '18.71', '13.84', '11.07', '8.51', '179.61']
+['2018', '9.86', '7.95', '14.52', '18.21', '15.81', '18.78', '20.65', '19.96', '16.49', '12.29', '8.43', '5.35', '168.30']
+['2019', '7.61', '6.82', '13.32', '12.56', '17.84', '19.65', '20.38', '20.65', '16.77', '13.66', '10.99', '8.97', '169.21']
+['2020', '7.41', '8.00', '11.56', '14.04', '16.98', '19.86', '23.02', '21.38', '15.31', '12.69', '7.70', '7.96', '165.91']
+['2021', '7.77', '9.08', '12.11', '14.61', '20.13', '19.74', '20.00', '20.35', '15.04', '10.49', '8.62', '6.88', '164.82']
+['2022', '6.24', '6.51', '8.68', '16.46', '17.68', '18.53', '18.99', '17.39', '15.95', '10.38', '9.70', '7.21', '153.72']
+['2023', '8.83', '9.22', '12.36', '14.37', '13.20', '20.25', '23.33', '21.40', '17.22', '13.51', '10.86', '9.01', '173.55']
+['2024', '6.91', '8.63', '14.37', '17.49', '17.87', '21.84', '22.67', '20.92', '16.43', '15.63', '11.58', '7.12', '181.46']
+['2025', '9.81', '7.37', '14.09', '14.00', '16.50', '21.71', '21.88', '19.26', '4.00', '', '', '', '128.61']
+['', '', '', '', '', '', '', '', '', '', '', '', '', '2371.49']
+['Mean value', '7.76', '7.79', '12.53', '15.29', '17.24', '20.00', '19.46', '19.87', '15.57', '12.18', '9.21', '7.20', '164.10']
+['Year portion', '4.73%', '4.74%', '7.64%', '9.32%', '10.51%', '12.18%', '11.86%', '12.11%', '9.49%', '7.42%', '5.61%', '4.39%', '100.00%']  ❌ Error parsing data: cannot import name 'parse_solar_data_table' from 'sunnyportal_parser.parse_table' (C:\Users\bigbu\source\repos\sunn
+yportal-parser\sunnyportal_parser\parse_table.py)
+  ✅ COMPLETE SUCCESS! Extracted year comparison data for 1..T_MECASOLAR_2AXIS_DEXAMENI
+     - Plant ID: 4cbc0e79-03ee-4e08-ad1c-c82e07128c00
+     - HTML Content: 21181 characters
+     - Data Table: Complete with 0 rows
+```
