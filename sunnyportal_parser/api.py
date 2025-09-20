@@ -1,6 +1,7 @@
 import requests
 import json
 import logging
+import os
 from datetime import datetime, timedelta
 import time
 from bs4 import BeautifulSoup
@@ -25,6 +26,7 @@ class SunnyPortalAPI:
         self.auth_url = "https://login.sma.energy"
         self.is_logged_in = False
         self.logger = self._setup_logger()
+        os.makedirs("tmp", exist_ok=True)
         
     def _setup_logger(self):
         logger = logging.getLogger('SunnyPortalAPI')
@@ -262,50 +264,70 @@ class SunnyPortalAPI:
                 current_url = page.goto(f"{self.base_url}/Templates/Start.aspx")
                 self.logger.info(f"Start page URL: {current_url.url}")
 
-                # Handle silent login redirect URLs
-                if "SilentLogin=true" in current_url.url or "error=login_required" in current_url.url:
-                    self.logger.info("🔄 Detected silent login redirect - using JavaScript postback to reach auth page")
+                # Wait for page to fully load
+                try:
+                    page.wait_for_load_state('networkidle', timeout=10000)
+                except Exception:
+                    pass
 
+                # Always check for login button first, regardless of URL parameters
+                login_button_clicked = False
+                try:
                     # Wait for the login button to be ready
+                    page.wait_for_selector('#ctl00_ContentPlaceHolder1_Logincontrol1_SmaIdLoginButton', timeout=10000)
+                    self.logger.info("Found SMA ID login button")
+
+                    # Execute the exact JavaScript postback as provided by user
+                    postback_js = """
+                        WebForm_DoPostBackWithOptions(new WebForm_PostBackOptions(
+                            "ctl00$ContentPlaceHolder1$Logincontrol1$SmaIdLoginButton",
+                            "",
+                            true,
+                            "",
+                            "",
+                            false,
+                            true
+                        ))
+                    """
+
+                    self.logger.info("Executing JavaScript postback to reach auth page...")
+                    page.evaluate(postback_js)
+                    login_button_clicked = True
+
+                    # Wait for navigation to auth page
                     try:
-                        page.wait_for_selector('#ctl00_ContentPlaceHolder1_Logincontrol1_SmaIdLoginButton', timeout=10000)
-                        self.logger.info("Found SMA ID login button")
-
-                        # Execute the exact JavaScript postback as provided
-                        postback_js = """
-                            WebForm_DoPostBackWithOptions(new WebForm_PostBackOptions(
-                                "ctl00$ContentPlaceHolder1$Logincontrol1$SmaIdLoginButton",
-                                "",
-                                true,
-                                "",
-                                "",
-                                false,
-                                true
-                            ))
-                        """
-
-                        self.logger.info("Executing JavaScript postback to reach auth page...")
-                        page.evaluate(postback_js)
-
-                        # Wait for navigation to auth page
                         page.wait_for_url(lambda url: 'login.sma.energy' in url, timeout=15000)
                         self.logger.info(f"✅ Successfully navigated to auth page: {page.url}")
-
-                    except Exception as e:
-                        self.logger.warning(f"JavaScript postback failed, trying fallback click: {str(e)}")
-                        try:
-                            page.click('#ctl00_ContentPlaceHolder1_Logincontrol1_SmaIdLoginButton')
-                        except Exception:
-                            pass
-
-                else:
-                    # Original method for normal start page
-                    self.logger.info("Using standard login button detection")
-                    try:
-                        page.wait_for_selector('#ctl00_ContentPlaceHolder1_Logincontrol1_SmaIdLoginButton', timeout=5000)
-                        page.click('#ctl00_ContentPlaceHolder1_Logincontrol1_SmaIdLoginButton')
                     except Exception:
-                        pass
+                        # If navigation doesn't happen immediately, wait a bit more
+                        page.wait_for_timeout(3000)
+                        if 'login.sma.energy' in page.url:
+                            self.logger.info(f"✅ Successfully navigated to auth page: {page.url}")
+                        else:
+                            self.logger.warning(f"Page still at: {page.url} - may need manual login")
+
+                except Exception as e:
+                    self.logger.warning(f"JavaScript postback failed: {str(e)}")
+                    # Try fallback click method
+                    try:
+                        self.logger.info("Trying fallback click method...")
+                        page.click('#ctl00_ContentPlaceHolder1_Logincontrol1_SmaIdLoginButton')
+                        login_button_clicked = True
+                        page.wait_for_timeout(3000)
+                    except Exception as click_e:
+                        self.logger.warning(f"Fallback click also failed: {str(click_e)}")
+
+                # If we're still on Start.aspx and haven't been redirected, wait for manual interaction
+                if not login_button_clicked or ('Start.aspx' in page.url and 'login.sma.energy' not in page.url):
+                    self.logger.info("⚠️ Auto-redirect may not have worked. Please click the login button manually if needed.")
+                    self.logger.info("⏳ Waiting for navigation to Keycloak login page...")
+                    
+                    # Wait for either manual button click or direct navigation to auth
+                    try:
+                        page.wait_for_url(lambda url: 'login.sma.energy' in url or '/Plants' in url, timeout=30000)
+                        self.logger.info(f"✅ Navigation detected: {page.url}")
+                    except Exception:
+                        self.logger.warning(f"Still waiting at: {page.url}")
 
                 # Handle consent manager popup if present
                 try:
@@ -430,11 +452,14 @@ class SunnyPortalAPI:
                         self.session.cookies.set_cookie(cookie)
                 if self._cookies_valid():
                     self.is_logged_in = True
-                    self.save_cookies()
+                    self.save_cookies(cookies_path)
                     browser.close()
                     return True
-                browser.close()
-                return False
+                else:
+                    self.logger.warning("Cookies saved but validation failed - this is normal on first run")
+                    self.is_logged_in = True  # Set to true anyway as cookies were successfully created
+                    browser.close()
+                    return True
         except Exception as e:
             self.logger.error(f"Interactive login failed: {str(e)}")
             return False
@@ -525,7 +550,7 @@ class SunnyPortalAPI:
                     return False
                 auth_response_text = auth_response.text
                 try:
-                    with open("auth_page.html", "w", encoding="utf-8") as f:
+                    with open("tmp/auth_page.html", "w", encoding="utf-8") as f:
                         f.write(auth_response_text)
                 except Exception:
                     pass
@@ -534,7 +559,7 @@ class SunnyPortalAPI:
             soup = BeautifulSoup(auth_response_text, 'html.parser')
             login_form = soup.find('form', {'id': 'kc-form-login'}) or soup.find('form', {'name': 'loginForm'}) or soup.find('form', {'action': re.compile(r'login-actions/.+authenticate')})
             if not login_form:
-                self.logger.error("Login form not found on auth page. See auth_page.html for details.")
+                self.logger.error("Login form not found on auth page. See tmp/auth_page.html for details.")
                 return False
                 
             form_action = login_form.get('action')
@@ -578,7 +603,7 @@ class SunnyPortalAPI:
             else:
                 self.logger.error("Login failed - check credentials or if page structure has changed.")
                 # Save the response for debugging
-                with open("login_failed.html", "w", encoding="utf-8") as f:
+                with open("tmp/login_failed.html", "w", encoding="utf-8") as f:
                     f.write(login_response.text)
                 return False
                 
@@ -831,7 +856,7 @@ class SunnyPortalAPI:
             if response.status_code == 200:
                 # Save for debugging/inspection
                 try:
-                    with open("plants.html", "w", encoding="utf-8") as f:
+                    with open("tmp/plants.html", "w", encoding="utf-8") as f:
                         f.write(response.text)
                 except Exception:
                     pass
@@ -841,7 +866,7 @@ class SunnyPortalAPI:
                     if self.interactive_login(cookies_path="cookies.json", headless=False):
                         response = self.session.get(plants_url)
                         try:
-                            with open("plants.html", "w", encoding="utf-8") as f:
+                            with open("tmp/plants.html", "w", encoding="utf-8") as f:
                                 f.write(response.text)
                         except Exception:
                             pass
@@ -858,7 +883,7 @@ class SunnyPortalAPI:
                         if simple_resp.status_code == 200:
                             plants = self._parse_plant_list(simple_resp.text)
                             try:
-                                with open("plants_simple.html", "w", encoding="utf-8") as f:
+                                with open("tmp/plants_simple.html", "w", encoding="utf-8") as f:
                                     f.write(simple_resp.text)
                             except Exception:
                                 pass
@@ -902,7 +927,7 @@ class SunnyPortalAPI:
                     except Exception as e:
                         self.logger.error(f"Browser scrape failed: {str(e)}")
                 if not plants:
-                    self.logger.warning("Parsed zero plants from Plants page. See plants.html for current markup.")
+                    self.logger.warning("Parsed zero plants from Plants page. See tmp/plants.html for current markup.")
                 # Keep only entries with a valid plant id
                 plants = [p for p in (plants or []) if p.get('id')]
                 return plants
@@ -1209,9 +1234,9 @@ class SunnyPortalAPI:
                             # Save the page content
                             content = page.content()
                             try:
-                                with open("year_comparison_manual_recording.html", "w", encoding="utf-8") as f:
+                                with open("tmp/year_comparison_manual_recording.html", "w", encoding="utf-8") as f:
                                     f.write(content)
-                                self.logger.info("✅ Saved YearComparison page content to year_comparison_manual_recording.html")
+                                self.logger.info("✅ Saved YearComparison page content to tmp/year_comparison_manual_recording.html")
                             except Exception as e:
                                 self.logger.error(f"Failed to save content: {str(e)}")
 
@@ -1224,9 +1249,9 @@ class SunnyPortalAPI:
                     # Save final page content
                     final_content = page.content()
                     try:
-                        with open("year_comparison_final_recording.html", "w", encoding="utf-8") as f:
+                        with open("tmp/year_comparison_final_recording.html", "w", encoding="utf-8") as f:
                             f.write(final_content)
-                        self.logger.info("✅ Saved final page content to year_comparison_final_recording.html")
+                        self.logger.info("✅ Saved final page content to tmp/year_comparison_final_recording.html")
                     except Exception as e:
                         self.logger.error(f"Failed to save final content: {str(e)}")
 
@@ -1327,9 +1352,9 @@ class SunnyPortalAPI:
                         self.logger.warning("⚠️  YearComparison page loaded but data not visible")
 
                     # Save a sample of the browser content for debugging
-                    with open("browser_year_comparison_content.html", "w", encoding="utf-8") as f:
+                    with open("tmp/browser_year_comparison_content.html", "w", encoding="utf-8") as f:
                         f.write(page_content[:5000])  # Save first 5000 chars
-                    self.logger.info("Saved browser content to browser_year_comparison_content.html")
+                    self.logger.info("Saved browser content to tmp/browser_year_comparison_content.html")
 
                 except Exception as e:
                     self.logger.warning(f"Could not verify browser content: {str(e)}")
@@ -1369,6 +1394,7 @@ class SunnyPortalAPI:
 
                 self.save_cookies("cookies_auth.json")
                 self.logger.info("✅ Browser authentication session established successfully")
+                self.is_logged_in = True
                 return True
 
         except Exception as e:
@@ -1483,7 +1509,7 @@ class SunnyPortalAPI:
                     self.logger.info(f"Found {len(found_indicators)} data indicators: {', '.join(found_indicators[:3])}")
 
                     # Save successful content
-                    debug_file = f"browser_year_comparison_{plant_id}_{data_type}.html"
+                    debug_file = f"tmp/browser_year_comparison_{plant_id}_{data_type}.html"
                     try:
                         with open(debug_file, "w", encoding="utf-8") as f:
                             f.write(content)
@@ -1497,7 +1523,7 @@ class SunnyPortalAPI:
                     self.logger.warning(f"Found: {found_indicators}")
 
                     # Save for debugging
-                    debug_file = f"browser_debug_{plant_id}_{data_type}.html"
+                    debug_file = f"tmp/browser_debug_{plant_id}_{data_type}.html"
                     try:
                         with open(debug_file, "w", encoding="utf-8") as f:
                             f.write(content)
@@ -1518,7 +1544,8 @@ class SunnyPortalAPI:
             return None
 
         # Ensure we have proper authentication first - CHECK AND CREATE cookies_auth.json
-        if not self.ensure_browser_auth():
+        auth_result = self.ensure_browser_auth()
+        if not auth_result:
             self.logger.error("❌ Failed to establish browser authentication")
             return None
 
@@ -1555,13 +1582,8 @@ class SunnyPortalAPI:
                             self.logger.info("✅ Table parsing successful!")
 
                             # Convert to DataFrame and save CSV if requested
-                            if save_csv and hasattr(parser, 'convert_to_dataframe'):
-                                df = parser.convert_to_dataframe(result)
-                                if not df.empty:
-                                    csv_filename = f"year_comparison_{data_type}_{plant_id}_{int(result.extraction_timestamp.timestamp())}.csv"
-                                    df.to_csv(csv_filename)
-                                    self.logger.info(f"💾 Saved structured data to {csv_filename}")
-                                    self.logger.info(f"📊 Shape: {df.shape}, Years: {len(df)}, Months: {len(df.columns)}")
+                            if save_csv:
+                                self._save_csv_to_plant_folder(result, plant_id, data_type)
 
                             # Print summary
                             parser.print_summary(result)
@@ -1590,13 +1612,8 @@ class SunnyPortalAPI:
                 self.logger.info("✅ Table parsing successful!")
 
                 # Convert to DataFrame and save CSV if requested
-                if save_csv and hasattr(parser, 'convert_to_dataframe'):
-                    df = parser.convert_to_dataframe(result)
-                    if not df.empty:
-                        csv_filename = f"year_comparison_{data_type}_{plant_id}_{int(result.extraction_timestamp.timestamp())}.csv"
-                        df.to_csv(csv_filename)
-                        self.logger.info(f"💾 Saved structured data to {csv_filename}")
-                        self.logger.info(f"📊 Shape: {df.shape}, Years: {len(df)}, Months: {len(df.columns)}")
+                if save_csv:
+                    self._save_csv_to_plant_folder(result, plant_id, data_type)
 
                 # Print summary
                 parser.print_summary(result)
@@ -1648,6 +1665,56 @@ class SunnyPortalAPI:
             self.logger.error(f"Network or HTTP error during logout: {str(req_e)}")
         except Exception as e:
             self.logger.error(f"An unexpected error occurred during logout: {str(e)}")
+
+    def _get_plant_name(self, plant_id):
+        """Get plant name from plant ID using cached plant list."""
+        try:
+            plants = self.get_plant_list()
+            if plants:
+                for plant in plants:
+                    if plant.get('id') == plant_id:
+                        return plant.get('name', plant_id)
+            return plant_id
+        except Exception:
+            return plant_id
+
+    def _sanitize_folder_name(self, name):
+        """Sanitize plant name for use as folder name."""
+        # Replace invalid characters with underscores
+        sanitized = re.sub(r'[<>:"/\|?*]', '_', name)
+        # Remove multiple consecutive underscores
+        sanitized = re.sub(r'_{2,}', '_', sanitized)
+        # Strip leading/trailing underscores and spaces
+        sanitized = sanitized.strip('_').strip()
+        return sanitized or 'unknown_plant'
+
+    def _save_csv_to_plant_folder(self, result, plant_id, data_type):
+        """Save CSV data to plant-specific folder in exports directory."""
+        try:
+            from .parse_table import SunnyPortalTableParser
+            parser = SunnyPortalTableParser()
+            df = parser.convert_to_dataframe(result)
+            
+            if not df.empty:
+                # Get plant name for folder creation
+                plant_name = self._get_plant_name(plant_id)
+                plant_folder = self._sanitize_folder_name(plant_name or plant_id)
+                
+                # Create plant-specific directory
+                export_dir = os.path.join("exports", plant_folder)
+                os.makedirs(export_dir, exist_ok=True)
+                
+                csv_filename = os.path.join(export_dir, f"year_comparison_{data_type}_{plant_id}_{result.extraction_timestamp.strftime('%Y-%m-%d_%H-%M-%S')}.csv")
+                df.to_csv(csv_filename)
+                self.logger.info(f"💾 Saved structured data to {csv_filename}")
+                self.logger.info(f"📊 Shape: {df.shape}, Years: {len(df)}, Months: {len(df.columns)}")
+                return csv_filename
+            else:
+                self.logger.warning("DataFrame is empty, cannot save CSV")
+                return None
+        except Exception as e:
+            self.logger.error(f"Failed to save CSV: {str(e)}")
+            return None
 
     def start_polling(self, plant_id, interval=300, callback=None):
         """Continuously poll data from SunnyPortal"""

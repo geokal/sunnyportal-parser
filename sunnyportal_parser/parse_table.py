@@ -1,4 +1,5 @@
 import logging
+import os
 import re
 import numpy as np
 import pandas as pd
@@ -26,6 +27,7 @@ class SunnyPortalTableParser:
 
     def __init__(self):
         self.logger = self._setup_logger()
+        os.makedirs("tmp", exist_ok=True)
 
     def _setup_logger(self):
         """Setup logger for table parsing operations."""
@@ -55,7 +57,7 @@ class SunnyPortalTableParser:
 
             # Save debug content if requested
             if save_debug:
-                debug_filename = f"year_comparison_raw_{data_type}_{int(datetime.now().timestamp())}.html"
+                debug_filename = os.path.join("tmp", f"year_comparison_raw_{data_type}_{datetime.now().strftime('%Y-%m-%d_%H-%M-%S')}.html")
                 try:
                     with open(debug_filename, 'w', encoding='utf-8') as f:
                         f.write(html_content[:10000])  # Save first 10K chars
@@ -368,8 +370,10 @@ if __name__ == "__main__":
                     print("\nDataFrame Sample:")
                     print(df.head())
 
-                    # Save to CSV
-                    csv_filename = f"year_comparison_{data_type}_{int(datetime.now().timestamp())}.csv"
+                    # Save to CSV in exports directory
+                    export_dir = "exports"
+                    os.makedirs(export_dir, exist_ok=True)
+                    csv_filename = os.path.join(export_dir, f"year_comparison_{data_type}_{datetime.now().strftime('%Y-%m-%d_%H-%M-%S')}.csv")
                     df.to_csv(csv_filename)
                     print(f"\nSaved data to {csv_filename}")
 
