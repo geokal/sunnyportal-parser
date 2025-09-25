@@ -1,0 +1,66 @@
+graph TB
+    %% Main Entry Point
+    A[main.py] --> B[SunnyPortalAPI]
+
+    %% Core API Class
+    B --> C[Authentication]
+    B --> D[Plant Management]
+    B --> E[Data Retrieval]
+
+    %% Authentication Flow
+    C --> C1[Interactive Login<br/>Playwright]
+    C --> C2[Cookie Persistence]
+    C --> C3[Session Management]
+
+    %% Plant Management
+    D --> D1[Get Plant List<br/>API/Scraping]
+    D --> D2[Plant Verification]
+    D --> D3[Plant Profile Data]
+
+    %% Data Retrieval
+    E --> E1[Year Comparison Data]
+    E --> E2[Dashboard Data]
+    E --> E3[Historical Data]
+    E --> E4[Analysis Tool Data]
+
+    %% Year Comparison Flow
+    E1 --> F[YearComparisonData<br/>Class]
+    E1 --> G[SunnyPortalTableParser]
+
+    %% Parsing Components
+    G --> G1[HTML Table Parsing]
+    G --> G2[Data Structure<br/>Conversion]
+    G --> G3[CSV Export]
+
+    %% Legacy Parsers
+    H[SunnyPortalYearComparisonParser<br/>Legacy] --> I[Table Row Parsing]
+    J[SunnyPortalAnalysisToolParser<br/>Legacy] --> K[Device/Chart Parsing]
+
+    %% Data Flow
+    F --> L[Parsed Data<br/>total/specific yield]
+    L --> M[DataFrame<br/>pandas]
+    M --> N[CSV Export<br/>exports/]
+
+    %% External Dependencies
+    O[External Libraries] --> O1[requests<br/>HTTP client]
+    O --> O2[BeautifulSoup<br/>HTML parsing]
+    O --> O3[Playwright<br/>Browser automation]
+    O --> O4[pandas<br/>Data processing]
+
+    %% Configuration
+    P[Configuration] --> P1[Environment Variables<br/>USERNAME/PASSWORD]
+    P --> P2[Cookie Files<br/>cookies.json]
+    P --> P3[Export Directory<br/>exports/]
+
+    %% Styling
+    classDef mainClass fill:#e1f5fe,stroke:#01579b,stroke-width:2px
+    classDef apiClass fill:#f3e5f5,stroke:#4a148c,stroke-width:2px
+    classDef parserClass fill:#e8f5e8,stroke:#1b5e20,stroke-width:2px
+    classDef dataClass fill:#fff3e0,stroke:#e65100,stroke-width:2px
+    classDef externalClass fill:#fce4ec,stroke:#880e4f,stroke-width:2px
+
+    class A mainClass
+    class B,C,D,E apiClass
+    class F,G,H,J parserClass
+    class L,M,N dataClass
+    class O externalClass

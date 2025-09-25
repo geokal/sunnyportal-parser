@@ -1,0 +1,28 @@
+graph TB
+    A[main.py] --> B[SunnyPortalAPI]
+
+    B --> C[Authentication<br/>Playwright + Cookies]
+    B --> D[Plant Management<br/>List + Profiles]
+    B --> E[Data Retrieval<br/>Year Comparison + Dashboard]
+
+    E --> F[YearComparisonData]
+    E --> G[SunnyPortalTableParser]
+
+    G --> H[HTML Parsing]
+    H --> I[DataFrame<br/>pandas]
+    I --> J[CSV Export]
+
+    K[Legacy Parsers] --> L[YearComparisonParser]
+    K --> M[AnalysisToolParser]
+
+    N[Dependencies] --> O[requests<br/>BeautifulSoup<br/>Playwright<br/>pandas]
+
+    classDef main fill:#e1f5fe,stroke:#01579b
+    classDef api fill:#f3e5f5,stroke:#4a148c
+    classDef parser fill:#e8f5e8,stroke:#1b5e20
+    classDef data fill:#fff3e0,stroke:#e65100
+
+    class A main
+    class B,C,D,E api
+    class F,G,H,I,J,L,M parser
+    class N,O data
