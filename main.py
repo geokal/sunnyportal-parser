@@ -1,12 +1,135 @@
 import os
 import pandas as pd
+from pathlib import Path
 from sunnyportal_parser.api import SunnyPortalAPI
 from sunnyportal_parser.parse_table import SunnyPortalTableParser, YearComparisonData
+
+def cleanup_debug_files():
+    """Clean up debug files after successful CSV export"""
+    project_root = Path(".")  # Current directory
+    removed_count = 0
+    removed_size = 0
+    
+    # Files that are safe to delete (debug, temporary files)
+    debug_patterns = [
+        # API Demo files
+        'api_demo_*',
+        
+        # Browser debug files
+        'browser_year_comparison_*',
+        
+        # Year comparison debug files
+        'year_comparison_debug_*',
+        'year_comparison_content_*',
+        'year_comparison_failed_*',
+        'year_comparison_page_debug*',
+        'year_comparison_raw_*',
+        'year_comparison_success*',
+        
+        # Authentication temp files
+        'cookies_auth.json',
+        'auth_page.html',
+        
+        # Various HTML debug files
+        'Plants.html',
+        'plants_simple.html',
+        'Start.aspx',
+        
+        # Other debug files
+        'request_info_.txt',
+        'curl_request.txt',
+        'year_comparison_manual_recording.html',
+        'year_comparison_final_recording.html',
+        'www.sunnyportal.com.har',
+        'record_workflow.py',
+        'extract_and_navigate_plants.py',
+        
+        # Screenshots and minified files
+        'Screenshot*.png',
+        'sma.sp.min.js',
+        
+        # Content files that look temporary
+        'YearComparison.aspx'
+    ]
+    
+    # Always keep these essential files
+    essential_files = {
+        'main.py',
+        'README.md',
+        'requirements.txt',
+        'pyproject.toml',
+        'uv.lock',
+        '.gitignore',
+        '.python-version',
+        'cleanup_script.py',
+        'knowledge.md',
+        'promt.md'
+    }
+    
+    def should_remove_file(filename):
+        """Determine if a file should be removed based on patterns"""
+        if filename in essential_files:
+            return False
+            
+        # Check if it matches any debug patterns
+        for pattern in debug_patterns:
+            if pattern.endswith('*'):
+                if filename.startswith(pattern[:-1]):
+                    return True
+            elif filename.endswith(pattern.lstrip('*')):
+                return True
+            elif pattern in filename:
+                return True
+        return False
+    
+    print("\n🧹 Cleaning up debug files...")
+    
+    # Get all files in project root and tmp directory
+    files_to_remove = []
+    
+    # Check project root
+    for item in project_root.iterdir():
+        if item.is_file() and should_remove_file(item.name):
+            files_to_remove.append(item)
+    
+    # Check tmp directory
+    tmp_dir = project_root / "tmp"
+    if tmp_dir.exists():
+        for item in tmp_dir.glob("*"):
+            if item.is_file():
+                files_to_remove.append(item)
+    
+    # Remove files
+    for filepath in files_to_remove:
+        try:
+            size = filepath.stat().st_size
+            filepath.unlink()
+            removed_count += 1
+            removed_size += size
+            print(f"🗑️  Removed: {filepath}")
+        except Exception as e:
+            print(f"⚠️  Failed to remove {filepath}: {e}")
+    
+    # Remove empty tmp directory
+    if tmp_dir.exists() and not any(tmp_dir.iterdir()):
+        try:
+            tmp_dir.rmdir()
+            print(f"🗑️  Removed empty tmp directory")
+        except Exception:
+            pass
+    
+    if removed_count > 0:
+        print(f"✅ Cleanup complete: {removed_count} files removed ({removed_size / 1024:.1f} KB saved)")
+    else:
+        print("✅ No debug files to clean up")
 
 def main():
     # User credentials - replace with actual username and password
     username = os.getenv("SUNNYPORTAL_USERNAME", "your_username")
     password = os.getenv("SUNNYPORTAL_PASSWORD", "your_password")
+    
+    # Create tmp directory for debug files
+    os.makedirs("tmp", exist_ok=True)
 
     api = SunnyPortalAPI(username, password)
 
@@ -86,7 +209,7 @@ def main():
                 from sunnyportal_parser.parse_table import parse_solar_data_table
 
                 # Save the HTML for debugging
-                debug_file = f"year_comparison_content_{plant_name}.html"
+                debug_file = f"tmp/year_comparison_content_{plant_name}.html"
                 with open(debug_file, 'w', encoding='utf-8') as f:
                     f.write(html_content)
                 print(f"  💾 Saved HTML content to {debug_file} for debugging")
@@ -112,12 +235,15 @@ def main():
         else:
             print(f"  ❌ No YearComparison data retrieved")
 
-        # Success message
-        if html_content:
+        # After successful CSV creation, add cleanup call
+        if plants and html_content:
             print(f"  ✅ COMPLETE SUCCESS! Extracted year comparison data for {plant_name}")
             print(f"     - Plant ID: {plant_id}")
             print(f"     - HTML Content: {len(html_content)} characters")
             print(f"     - Data Table: Complete with {html_content.count('<tr>')} rows")
+            
+            # Clean up debug files after successful export
+            cleanup_debug_files()
 
         # Comment out the rest of the original loop
         #     if all_years_data:
@@ -136,6 +262,9 @@ def demo_year_comparison_api():
 
     print("🎯 DEMO: SunnyPortal Year Comparison API")
     print("=" * 50)
+    
+    # Create tmp directory for debug files
+    os.makedirs("tmp", exist_ok=True)
 
     # Use the specific plant ID from your test session
     target_plant_id = "4cbc0e79-03ee-4e08-ad1c-c82e07128c00"
@@ -249,7 +378,7 @@ def demo_year_comparison_api():
                 print("⚠️  DataTableComparison not found - may need proper authentication")
 
             # Save to file for analysis
-            output_file = f"api_demo_total_{target_plant_id}.html"
+            output_file = f"tmp/api_demo_total_{target_plant_id}.html"
             with open(output_file, 'w', encoding='utf-8') as f:
                 f.write(html_total)
 
@@ -366,6 +495,9 @@ def demo_year_comparison_api():
         print("\n🎯 HTTP-BASED API REFACTORING SUCCESSFUL!")
         print("Both data types extracted successfully using direct HTTP requests.")
         print("This demonstrates the new approach works for the target plant.")
+        
+        # Clean up debug files after successful API demo
+        cleanup_debug_files()
     else:
         print("\n⚠️  API tests completed with some issues.")
         print("Check authentication status or data availability.")
